@@ -35,7 +35,7 @@ func loadUserConfig() UserConfig {
 		_ = json.Unmarshal(raw, &cfg)
 	}
 	if cfg.Theme == "" {
-		cfg.Theme = "paper"
+		cfg.Theme = "hermes"
 	}
 	return cfg
 }

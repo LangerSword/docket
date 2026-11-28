@@ -77,6 +77,8 @@ type Model struct {
 	form      []textinput.Model
 	formFocus int
 	shipInput textinput.Model
+	command   textinput.Model
+	filter    string
 	lastCheck time.Time
 }
 
@@ -95,6 +97,7 @@ func NewModel(demo DemoFile, apiBase, configPath string) Model {
 	}
 
 	cfg := loadUserConfig()
+	cfg.Theme = themeAt(cfg.Theme).Name
 	applyTheme(cfg.Theme)
 	form := newConnectForm(apiBase, configPath)
 	ship := textinput.New()
@@ -107,6 +110,13 @@ func NewModel(demo DemoFile, apiBase, configPath string) Model {
 	spin.Spinner = spinner.Dot
 	spin.Style = lipgloss.NewStyle().Foreground(colPale)
 
+	command := textinput.New()
+	command.Prompt = ""
+	command.Placeholder = "type a command · help"
+	command.CharLimit = 180
+	command.Width = 60
+	command.Focus()
+
 	model := Model{
 		screen:      screenHome,
 		demo:        demo,
@@ -118,6 +128,7 @@ func NewModel(demo DemoFile, apiBase, configPath string) Model {
 		configPath:  configPath,
 		form:        form,
 		shipInput:   ship,
+		command:     command,
 		config:      cfg,
 		theme:       cfg.Theme,
 		profileName: "local",
@@ -157,7 +168,7 @@ func newConnectForm(apiBase, configPath string) []textinput.Model {
 }
 
 func (m Model) Init() tea.Cmd {
-	return nil
+	return m.command.Focus()
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -184,6 +195,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.index = 0
 		m.auditOpen = false
 		m.screen = screenDecision
+		m.focusCommand()
 		m.err = ""
 		m.status = "Demo docket. Read only; nothing can be written."
 		return m, nil
@@ -201,6 +213,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.index = 0
 		m.auditOpen = false
 		m.screen = screenDecision
+		m.focusCommand()
 		m.err = ""
 		m.status = fmt.Sprintf("Live check complete. %s is %s.", msg.docket.Release, strings.ToLower(msg.docket.State))
 		return m, nil
@@ -260,6 +273,21 @@ func (m Model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if key == "ctrl+c" {
 		return m, tea.Quit
 	}
+	if m.screen == screenHome || m.screen == screenDecision {
+		if msg.Type == tea.KeyEnter || key == "enter" || key == "ctrl+m" || key == "ctrl+j" {
+			return m.executeCommand()
+		}
+	}
+	if (m.screen == screenHome || m.screen == screenDecision) && m.command.Focused() {
+		if key == "esc" {
+			m.command.SetValue("")
+			m.err = ""
+			return m, nil
+		}
+		var cmd tea.Cmd
+		m.command, cmd = m.command.Update(msg)
+		return m, cmd
+	}
 	switch m.screen {
 	case screenHome:
 		return m.updateHomeKey(key)
@@ -272,6 +300,9 @@ func (m Model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case screenHelp:
 		if key == "esc" || key == "?" {
 			m.screen = m.helpReturn
+			if m.screen == screenHome || m.screen == screenDecision {
+				m.focusCommand()
+			}
 		}
 		return m, nil
 	}
@@ -349,9 +380,9 @@ func (m Model) updateDecisionKey(key string) (tea.Model, tea.Cmd) {
 	case "a":
 		m.auditOpen = !m.auditOpen
 		if m.auditOpen {
-			m.status = "Audit expanded. Press a to fold it away."
+			m.status = "Audit expanded. Type audit to fold it away."
 		} else {
-			m.status = "Audit folded. Press a to inspect every check."
+			m.status = "Audit folded. Type audit to inspect every check."
 		}
 	case "r":
 		if m.live {
@@ -388,6 +419,7 @@ func (m Model) updateConnectKey(msg tea.KeyMsg, key string) (tea.Model, tea.Cmd)
 			return m, nil
 		}
 		m.screen = screenHome
+		m.focusCommand()
 		m.status = "Connection cancelled."
 		return m, nil
 	case "tab":
@@ -416,6 +448,7 @@ func (m Model) updateConfirmKey(msg tea.KeyMsg, key string) (tea.Model, tea.Cmd)
 	switch key {
 	case "esc":
 		m.screen = screenDecision
+		m.focusCommand()
 		m.shipInput.Blur()
 		m.shipInput.SetValue("")
 		m.status = "Ship cancelled."
@@ -584,6 +617,7 @@ func (m Model) startCheck() (tea.Model, tea.Cmd) {
 	}
 	m.busy = true
 	m.screen = screenDecision
+	m.focusCommand()
 	m.err = ""
 	m.status = "Reading Flagsmith through the Docket API..."
 	return m, tea.Batch(m.spinner.Tick, checkCmd(m.client, m.target))
@@ -602,6 +636,7 @@ func (m Model) startShip() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	m.screen = screenConfirm
+	m.blurCommand()
 	m.shipInput.SetValue("")
 	m.shipInput.Focus()
 	m.err = ""
@@ -620,6 +655,7 @@ func (m Model) submitShip() (tea.Model, tea.Cmd) {
 	}
 	m.shipInput.Blur()
 	m.screen = screenDecision
+	m.focusCommand()
 	m.busy = true
 	m.err = ""
 	m.status = "Writing flags and signing the docket..."
@@ -700,7 +736,11 @@ func (m Model) View() string {
 	}
 	header := m.headerView()
 	footer := m.footerView()
-	bodyHeight := m.height - lipgloss.Height(header) - lipgloss.Height(footer)
+	command := ""
+	if m.screen == screenHome || m.screen == screenDecision {
+		command = m.commandView()
+	}
+	bodyHeight := m.height - lipgloss.Height(header) - lipgloss.Height(footer) - lipgloss.Height(command)
 	if bodyHeight < 6 {
 		bodyHeight = 6
 	}
@@ -717,7 +757,18 @@ func (m Model) View() string {
 	default:
 		body = m.mainView(bodyHeight)
 	}
-	return lipgloss.JoinVertical(lipgloss.Left, header, fitBlock(body, m.width, bodyHeight), footer)
+	parts := []string{header, fitBlock(body, m.width, bodyHeight)}
+	if command != "" {
+		parts = append(parts, command)
+	}
+	parts = append(parts, footer)
+	return lipgloss.JoinVertical(lipgloss.Left, parts...)
+}
+
+func (m Model) commandView() string {
+	m.command.Placeholder = m.commandHint()
+	m.command.Width = max(20, m.width-8)
+	return " " + styleCommand.Render("❯ ") + m.command.View()
 }
 
 func (m Model) headerView() string {
@@ -766,31 +817,25 @@ func (m Model) footerView() string {
 	first := statusStyle.Render(" " + fitLine(status, max(10, m.width-2)))
 	keys := ""
 	switch m.screen {
-	case screenHome:
-		keys = "j/k select   enter open   n new   d demo   t theme   ? help   q quit"
+	case screenHome, screenDecision:
+		keys = "type help for commands   ·   enter run   ·   esc clear   ·   ctrl+c quit"
 	case screenConnect:
 		keys = "tab next   enter continue   esc back"
 	case screenConfirm:
 		keys = "enter ship   esc cancel"
 	case screenHelp:
 		keys = "esc close"
-	default:
-		keys = "j/k case   a audit   r check   s ship   v verify   b back   ? help"
 	}
 	if m.width < 92 {
 		switch m.screen {
-		case screenHome:
-			keys = "j/k  enter  n new  t theme  ? help  q"
-		case screenDecision:
-			keys = "j/k  a audit  r  s  b back  ?"
+		case screenHome, screenDecision:
+			keys = "type help · enter · ctrl+c"
 		}
 	}
 	if m.width < 64 {
 		switch m.screen {
-		case screenHome:
-			keys = "j/k  enter  ?  q"
-		case screenDecision:
-			keys = "j/k  a  r  s  b  ?"
+		case screenHome, screenDecision:
+			keys = "type help · enter"
 		case screenConnect:
 			keys = "tab  enter  esc"
 		case screenConfirm:
@@ -853,9 +898,10 @@ func (m Model) caseRail(width, height int) string {
 	lines = append(lines, " "+styleBold.Render(m.docket.Release))
 	lines = append(lines, " "+stateStyle(m.docket.State).Render(stateLabel(m.docket.State)+" / EXIT "+fmt.Sprintf("%d", m.docket.ExitCode)))
 	lines = append(lines, styleDim.Render(strings.Repeat("─", max(4, width-2))))
+	cases := m.visibleCases()
 	cleared := 0
-	for i := range m.docket.Cases {
-		c := &m.docket.Cases[i]
+	for i := range cases {
+		c := &cases[i]
 		if c.State == "winner" && !c.Blocked {
 			cleared++
 		}
@@ -870,7 +916,7 @@ func (m Model) caseRail(width, height int) string {
 		lines = append(lines, styleMuted.Render(fitLine(detail, width-1)))
 	}
 	lines = append(lines, styleDim.Render(strings.Repeat("─", max(4, width-2))))
-	lines = append(lines, fmt.Sprintf(" %s of %s cleared", num(cleared), num(len(m.docket.Cases))))
+	lines = append(lines, fmt.Sprintf(" %s of %s cleared", num(cleared), num(len(cases))))
 	if m.record != nil {
 		lines = append(lines, styleMint.Render(" record signed"))
 	}
@@ -881,12 +927,13 @@ func (m Model) caseRail(width, height int) string {
 }
 
 func (m Model) caseStrip(width int) string {
-	if len(m.docket.Cases) == 0 {
+	cases := m.visibleCases()
+	if len(cases) == 0 {
 		return ""
 	}
 	items := []string{}
-	for i := range m.docket.Cases {
-		c := &m.docket.Cases[i]
+	for i := range cases {
+		c := &cases[i]
 		item := fmt.Sprintf("[%d] %s", c.ID, c.Label)
 		if i == m.index {
 			items = append(items, styleRed.Render("▸ "+item))
@@ -898,7 +945,7 @@ func (m Model) caseStrip(width int) string {
 }
 
 func (m Model) decisionView(width, height int) string {
-	c := m.docket.caseAt(m.index)
+	c, _ := m.currentCase()
 	inner := width - 8
 	if inner < 22 {
 		inner = max(12, width-4)
@@ -929,7 +976,7 @@ func (m Model) decisionView(width, height int) string {
 	}
 	lines = append(lines, "")
 	if m.auditOpen {
-		lines = append(lines, styleMuted.Render(" AUDIT  ·  a to fold"))
+		lines = append(lines, styleMuted.Render(" AUDIT  ·  type audit to fold"))
 		for _, check := range c.Checks {
 			status := strings.ToUpper(check.Status)
 			statusText := styleGreen.Render(status)
@@ -939,11 +986,11 @@ func (m Model) decisionView(width, height int) string {
 			lines = append(lines, " "+statusText+" "+styleMuted.Render(fitLine(check.Name, inner-8)))
 		}
 	} else {
-		lines = append(lines, styleMuted.Render(fmt.Sprintf(" AUDIT  %d pass  ·  a to expand", c.checksBy("pass"))))
+		lines = append(lines, styleMuted.Render(fmt.Sprintf(" AUDIT  %d pass  ·  type audit to expand", c.checksBy("pass"))))
 	}
 	if m.record != nil {
 		lines = append(lines, "")
-		lines = append(lines, styleMuted.Render(fitLine(" record "+m.record.Signature.KeyID+"  ·  v verify  ·  w write", inner)))
+		lines = append(lines, styleMuted.Render(fitLine(" record "+m.record.Signature.KeyID+"  ·  type verify  ·  type write", inner)))
 	}
 	lines = append(lines, "")
 	lines = append(lines, styleMuted.Render(" NEXT"))
@@ -974,7 +1021,7 @@ func (m Model) evidenceView(width, height int) string {
 		lines = append(lines, " "+styleGreen.Render(stateLabel(m.record.Aggregate.State)+" / EXIT "+fmt.Sprintf("%d", m.record.Aggregate.ExitCode)))
 		lines = append(lines, " key "+m.record.Signature.KeyID)
 		lines = append(lines, " alg "+m.record.Signature.Alg)
-		lines = append(lines, styleMuted.Render(" v verify  w write"))
+		lines = append(lines, styleMuted.Render(" verify · write"))
 	}
 	lines = append(lines, "")
 	lines = append(lines, styleMuted.Render(" SESSION"))
@@ -1083,12 +1130,12 @@ func (m Model) connectView(height int) string {
 }
 func (m Model) confirmView(height int) string {
 	width := min(64, max(44, m.width-8))
-	c := m.docket.caseAt(m.index)
+	c, cases := m.currentCase()
 	lines := []string{
 		styleBold.Render(" SHIP THIS RELEASE?"),
 		"",
 		" release  " + styleBold.Render(m.docket.Release),
-		" cases    " + fmt.Sprintf("%d", len(m.docket.Cases)),
+		" cases    " + fmt.Sprintf("%d", len(cases)),
 		" state    " + styleGreen.Render(strings.ToUpper(m.docket.State)),
 		"",
 		styleRed.Render(" This writes flags on the target above."),
@@ -1108,25 +1155,27 @@ func (m Model) confirmView(height int) string {
 }
 
 func (m Model) helpView(height int) string {
-	width := min(72, max(44, m.width-8))
+	width := min(74, max(44, m.width-8))
 	lines := []string{
-		styleBold.Render(" KEYS"),
+		styleBold.Render(" COMMANDS"),
+		styleMuted.Render(" Type a command at the bottom prompt and press enter."),
 		"",
-		styleMuted.Render(" HOME"),
-		" j / k       move through profiles and demo",
-		" enter       open the selected item",
-		" n           new connection",
-		" d           open the recorded demo",
-		" t           switch theme",
-		"",
-		styleMuted.Render(" DECISION"),
-		" j / k       previous or next case",
-		" a           expand or fold the audit",
-		" r           re-run the check",
-		" s           ship a cleared live release",
-		" v           verify the signed record",
-		" w           write the record to disk",
-		" b           back to the release room",
+		" " + styleAccent.Render("demo") + "            open the recorded release",
+		" " + styleAccent.Render("open <profile>") + "  open a saved connection",
+		" " + styleAccent.Render("new") + "             start a three-step connection",
+		" " + styleAccent.Render("check") + "           run the release check",
+		" " + styleAccent.Render("case <id>") + "       jump to an experiment",
+		" " + styleAccent.Render("next / prev") + "     move through cases",
+		" " + styleAccent.Render("search <text>") + "   filter cases",
+		" " + styleAccent.Render("audit [on|off]") + "  expand or fold checks",
+		" " + styleAccent.Render("theme [name]") + "    hermes, hermes-light, paper, high",
+		" " + styleAccent.Render("ship") + "            ship a cleared live release",
+		" " + styleAccent.Render("verify") + "          verify the signed record",
+		" " + styleAccent.Render("write") + "           write the record to disk",
+		" " + styleAccent.Render("back") + "            return to the release room",
+		" " + styleAccent.Render("status") + "          show the current docket",
+		" " + styleAccent.Render("help") + "            this sheet",
+		" " + styleAccent.Render("quit") + "            leave Docket",
 		"",
 		styleMuted.Render(" A check never writes flags."),
 		styleMuted.Render(" A ship requires a typed SHIP and a cleared docket."),

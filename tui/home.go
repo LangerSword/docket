@@ -114,9 +114,9 @@ func (m Model) homeStartCard(width, height int) string {
 		"  " + styleBold.Render("Open the recorded docket"),
 		"  " + styleMuted.Render("See a blocked release without a server."),
 		"",
-		"  " + styleRed.Render("d") + styleMuted.Render("  demo"),
-		"  " + styleRed.Render("n") + styleMuted.Render("  new connection"),
-		"  " + styleRed.Render("enter") + styleMuted.Render("  open selected"),
+		"  " + styleAccent.Render("demo") + styleMuted.Render("   open the recorded docket"),
+		"  " + styleAccent.Render("new") + styleMuted.Render("    start a connection"),
+		"  " + styleAccent.Render("open <profile>") + styleMuted.Render("  connect a saved target"),
 		"",
 		"  " + styleBold.Render("Already have a profile?"),
 		"  " + styleMuted.Render("Select it on the left. Tokens are read from"),
@@ -149,6 +149,7 @@ func (m Model) openHomeSelection() (tea.Model, tea.Cmd) {
 			return demoDoneMsg{}
 		}))
 	case homeNew:
+		m.blurCommand()
 		m.form = newConnectForm(m.apiBase, m.configPath)
 		m.connectStep = 0
 		m.profileName = "local"
@@ -190,6 +191,7 @@ func (m Model) openHomeSelection() (tea.Model, tea.Cmd) {
 			EventsURL:   strings.TrimRight(profile.Base, "/") + "/api/",
 		}
 		if m.target.Token == "" {
+			m.blurCommand()
 			m.connectStep = 1
 			m.screen = screenConnect
 			m.err = ""

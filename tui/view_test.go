@@ -42,7 +42,8 @@ func TestDemoCaseSwitching(t *testing.T) {
 	m := demoModel(t)
 	m.width, m.height = 120, 36
 	m.screen = screenDecision
-	next, _ := m.Update(key("j"))
+	m.command.SetValue("case 17")
+	next, _ := m.executeCommand()
 	m = next.(Model)
 	if m.index != 1 {
 		t.Fatalf("expected index 1, got %d", m.index)
@@ -55,12 +56,14 @@ func TestDemoCaseSwitching(t *testing.T) {
 func TestAuditToggleAndTheme(t *testing.T) {
 	m := demoModel(t)
 	m.screen = screenDecision
-	next, _ := m.Update(key("a"))
+	m.command.SetValue("audit")
+	next, _ := m.executeCommand()
 	m = next.(Model)
 	if !m.auditOpen {
 		t.Fatal("audit did not expand")
 	}
-	next, _ = m.Update(key("a"))
+	m.command.SetValue("audit")
+	next, _ = m.executeCommand()
 	m = next.(Model)
 	if m.auditOpen {
 		t.Fatal("audit did not fold")
@@ -116,4 +119,37 @@ func TestShipIsLockedForBlockedRelease(t *testing.T) {
 
 func key(s string) tea.KeyMsg {
 	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)}
+}
+func TestCommandFocusAndDemo(t *testing.T) {
+	m := demoModel(t)
+	if !m.command.Focused() {
+		t.Fatal("command not focused")
+	}
+	m.command.SetValue("demo")
+	next, _ := m.executeCommand()
+	m = next.(Model)
+	if !m.busy {
+		t.Fatalf("demo did not start: screen=%v status=%q err=%q", m.screen, m.status, m.err)
+	}
+}
+
+func TestCommandSearchFiltersCases(t *testing.T) {
+	m := demoModel(t)
+	m.screen = screenDecision
+	m.command.SetValue("search express")
+	next, _ := m.executeCommand()
+	m = next.(Model)
+	if len(m.visibleCases()) != 1 {
+		t.Fatalf("expected one matching case, got %d", len(m.visibleCases()))
+	}
+	c, _ := m.currentCase()
+	if c == nil || c.ID != 17 {
+		t.Fatalf("expected case 17, got %+v", c)
+	}
+	m.command.SetValue("search")
+	next, _ = m.executeCommand()
+	m = next.(Model)
+	if len(m.visibleCases()) != 2 {
+		t.Fatalf("filter did not clear")
+	}
 }

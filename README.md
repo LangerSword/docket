@@ -103,14 +103,15 @@ The console uses the stateless API in `server/`, deployed with the SAM template 
 
 Two native clients share the same release engine and the same API:
 
-- **`docket-tui`** is a Go + Charm Bubble Tea release room. It opens on a
-  profile screen with the recorded demo, not a dense dashboard. `n` walks a
-  three-step connection flow, `d` opens the demo, `t` cycles paper, ink and
-  high-contrast themes, and `a` expands the audit only when you ask for it.
-  Saved profiles live in `~/.config/docket/config.json`; tokens and signing
-  keys are never written there. The wide decision view is a case rail, a paper
-  docket and a signed-record ledger; narrow views replace the rail with a case
-  selector.
+- **`docket-tui`** is a Go + Charm Bubble Tea release room modelled on the
+  Hermes TUI. It opens on a profile screen with the recorded demo, and the
+  bottom composer is the primary interaction: type `demo`, `open <profile>`,
+  `new`, `check`, `case <id>`, `search <text>`, `audit`, `theme`, `ship`,
+  `verify`, `write`, `back` or `help`. The `hermes` and `hermes-light` palettes
+  copy the Hermes seed colours. Saved profiles live in
+  `~/.config/docket/config.json`; tokens and signing keys are never written
+  there. The working view is a case rail and one reading column; the record rail
+  returns only above 150 columns.
 - **Docket Desktop** is a Tauri v2 shell around the same console. Network calls
   go through a Rust `docket_api` command rather than webview `fetch`; the bridge
   accepts HTTPS targets and a loopback API only. It is built on Ubuntu, macOS

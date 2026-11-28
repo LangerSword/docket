@@ -32,33 +32,46 @@ DOCKET_SIGNING_KEY=your_signing_key \
 The same values can be entered inside the TUI with `c`. The token and signing
 key stay in the process; they are never written to disk by the TUI.
 
-## Keys
+## Commands
 
-| Key | Action |
+The composer at the bottom is the primary interaction. Type a command and press
+enter. Only `esc`, `enter`, `tab` inside the connection form and `ctrl+c` remain
+as structural keys.
+
+| Command | Action |
 | --- | --- |
-| `j` / `k` | move through profiles, then cases |
-| `enter` | open the selected profile or demo |
-| `n` | new connection, three steps |
-| `d` | open the recorded demo |
-| `t` | switch paper, ink or high-contrast theme |
-| `a` | expand or fold the audit |
-| `r` | replay the demo or re-run the live check |
-| `s` | ship a cleared live release, after typing `SHIP` |
-| `v` | verify the signed record |
-| `w` | write the record to `docket-record.json` |
-| `b` | back to the release room |
-| `?` | help |
-| `q` | quit |
+| `demo` | open the recorded release |
+| `open <profile>` | open a saved connection |
+| `new` | start the three-step connection flow |
+| `check` | re-run the release check |
+| `case <id>` | jump to an experiment |
+| `next` / `prev` | move through cases |
+| `search <text>` | filter cases by id, label or state |
+| `audit [on\|off]` | expand or fold the audit |
+| `theme [name]` | `hermes`, `hermes-light`, `paper`, `high` |
+| `ship` | ship a cleared live release, then type `SHIP` to confirm |
+| `verify` | verify the signed record |
+| `write` | write the record to `docket-record.json` |
+| `back` | return to the release room |
+| `status` | print the current docket state |
+| `help` | show the command sheet |
+| `quit` | leave Docket |
 
 A check never writes flags. Ship is available only on a live, cleared release.
-The confirm screen requires the literal word `SHIP`.
 
 ## Layout
 
-The wide view is a three-column docket: case rail, paper decision file, and
-signed-record ledger. Below 112 columns the ledger folds away. Below 82 columns
-the case rail becomes a one-line selector. The layout is tested at 120x36,
-100x30, 80x24 and 60x20.
+The ordinary view is a case rail and a single decision column. The signed-record
+rail appears only above 150 columns. Below 90 columns the rail becomes a one-line
+case selector. The command composer and status rule stay visible at every size.
+The layout is tested at 120x36, 100x30, 80x24 and 60x20.
+
+## Themes
+
+The default `hermes` palette copies the seed colours used by the Hermes TUI:
+navy canvas `#101014`, navy surface `#1a1a2e`, warm text `#FFF8DC`, gold accent
+`#FFD700` and bronze rules `#CD7F32`. `hermes-light` uses the light-terminal
+seeds. See `REA-hermes.md` for the evidence and the contrast measurements.
 
 ## Build every desktop OS
 
