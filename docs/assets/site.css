@@ -35,7 +35,6 @@ section { padding-left: var(--gutter); padding-right: var(--gutter); max-width: 
   display: block; font-family: var(--font-display); font-weight: 400; text-transform: uppercase;
   font-size: clamp(5rem, 3rem + 9.5vw, 11.5rem); line-height: 0.86; letter-spacing: 0.005em; color: var(--ink);
 }
-.h1-word .ch { display: inline-block; will-change: transform; }
 .lede { margin: 22px 0 24px; max-width: 46ch; font-size: var(--step-1); color: var(--ink-dim); line-height: 1.5; }
 .lede em { font-family: var(--font-voice); font-style: italic; color: var(--ink); font-size: 1.12em; }
 .cta { display: flex; gap: 14px; flex-wrap: wrap; }
@@ -117,3 +116,7 @@ pre.term { margin: 0; padding: 14px; background: var(--field); border: 1px solid
   .in-grid { grid-template-columns: minmax(0, 1fr); }
   .rail { margin-top: 8px; }
 }
+
+.nav-cta { min-height: 44px; }
+.ev-foot a, .foot a { display: inline-flex; align-items: center; min-height: 44px; }
+.foot p:last-child { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: center; }

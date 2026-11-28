@@ -123,3 +123,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }
+
+/* Tap targets: every link and control is at least 44px tall. */
+.skip { min-height: 44px; display: inline-flex; align-items: center; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; }

@@ -91,10 +91,11 @@ the numbers that produced it.
 
 ## Browser console
 
-The console is the same release file in the browser, with no signup and no stored session:
+The console is the same release file in the browser, with no signup. Everything it keeps stays in your browser:
 
 - **Demo** reads a recorded docket from the self-hosted stack: two cases, a blocked release, and a cleared one-case record.
-- **Connect** takes a Flagsmith base URL, environment key, admin token, and release TOML, then runs a live check. The token and signing key stay in memory for that tab.
+- **Connect** takes a Flagsmith base URL, environment key, admin token, and release TOML, then runs a read-only live check. The token and signing key stay in memory for that tab unless you choose to keep them, encrypted with a passphrase you set (PBKDF2, AES-GCM).
+- **Keep** saves connections, the release file, check history and signed records on this device (localStorage and IndexedDB). A share link carries the non-secret config in the URL hash. A workspace file moves history to another machine and never contains a token or a signing key. Signed records verify in the browser with WebCrypto.
 - **Ship** is enabled only when the live docket is cleared. It requires a typed confirmation and a signing key, then returns the signed record for download.
 
 The console uses the stateless API in `server/`, deployed with the SAM template in `template.yaml`. The API accepts only public HTTPS targets when deployed, blocks private and link-local addresses, and has no database. Demo mode is a recorded snapshot; live mode reads the user's own Flagsmith.

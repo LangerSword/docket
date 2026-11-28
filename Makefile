@@ -1,4 +1,4 @@
-.PHONY: demo up seed app stop clean test tui tui-all tui-test tui-install desktop desktop-check desktop-install
+.PHONY: demo up seed app stop clean test web-test tui tui-all tui-test tui-install desktop desktop-check desktop-install
 
 GO ?= $(HOME)/tools/go/bin/go
 
@@ -25,6 +25,11 @@ clean:
 
 test:
 	python3 -m pytest tests -q
+
+# Browser-module tests: the local store, the vault, share links and signature
+# parity with docket/attest.py. No browser or network needed.
+web-test:
+	node --test tests/web/store.test.mjs tests/web/attest.test.mjs
 
 tui:
 	mkdir -p build

@@ -14,24 +14,16 @@ line.start();
 let rz = 0;
 new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => line.resize(), 120); }).observe(canvas.parentElement);
 
-/* One load director: the word rises letter by letter, then the rest settles.
- * Everything is visible at rest, so a script failure leaves a finished page. */
-const word = document.querySelector(".h1-word");
-if (g && !reduced && word) {
-  const text = word.textContent;
-  word.setAttribute("aria-label", text);
-  word.textContent = "";
-  for (const c of text) {
-    const s = document.createElement("span");
-    s.className = "ch"; s.setAttribute("aria-hidden", "true"); s.textContent = c;
-    word.appendChild(s);
-  }
+/* One load director: the word settles into place, then the rest follows. The
+ * heading keeps its real text node (no letter spans), and everything is
+ * visible at rest, so a script failure leaves a finished page. */
+if (g && !reduced) {
   const ease = "power4.out";
   const tl = g.timeline({ defaults: { ease } });
-  tl.from(".h1-word .ch", { yPercent: 32, opacity: 0.35, duration: 0.7, stagger: 0.045 }, 0)
-    .from(".eyebrow, .lede, .cta", { y: 14, opacity: 0, duration: 0.6, stagger: 0.08 }, 0.25)
+  tl.from(".h1-word", { yPercent: 14, opacity: 0.4, letterSpacing: "0.07em", duration: 0.9 }, 0)
+    .from(".eyebrow, .lede, .cta", { y: 14, opacity: 0, duration: 0.6, stagger: 0.08 }, 0.2)
     .from(".hero-line", { opacity: 0, duration: 0.6 }, 0.3)
-    .from(".rail li", { y: 8, opacity: 0, duration: 0.45, stagger: 0.06 }, 0.7);
+    .from(".rail li", { y: 8, opacity: 0, duration: 0.45, stagger: 0.06 }, 0.6);
   setTimeout(() => tl.progress(1), 3200); // safety net: never leave content mid-tween
 }
 

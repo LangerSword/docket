@@ -7,10 +7,11 @@
   <title>Docket docs - release decisions for Flagsmith</title>
   <meta name="description" content="What Docket does, what Flagsmith is, how a release docket works, and why a release needs a decision instead of another dashboard.">
   <link rel="canonical" href="https://langersword.github.io/docket/docs/">
-  <meta name="theme-color" content="#1b2bb5">
+  <meta name="theme-color" content="#0c1511">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="../assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="../assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/tokens.css">
   <link rel="stylesheet" href="docs.css">
 </head>
 <body>
@@ -18,7 +19,7 @@
 
 <header class="docs-top">
   <a class="brand" href="../">docket<span>.</span></a>
-  <span class="top-sep">/</span>
+  <span class="top-sep" aria-hidden="true">/</span>
   <span class="top-label">Docs</span>
   <nav class="docs-nav" aria-label="Documentation">
     <a href="../">Site</a>
@@ -37,6 +38,7 @@
       <li><a href="#use">What you can do</a></li>
       <li><a href="#why">Why use it</a></li>
       <li><a href="#start">Start here</a></li>
+      <li><a href="#data">Your data</a></li>
       <li><a href="#limits">Honest limits</a></li>
       <li><a href="#faq">Questions</a></li>
     </ol>
@@ -149,7 +151,7 @@
       <p class="section-kicker">06 / Start here</p>
       <h2>Three ways in.</h2>
       <h3>Open the console</h3>
-      <p>The console runs a recorded release file with no signup. Connect your own Flagsmith to run a live check, then ship only when the docket is cleared.</p>
+      <p>The console opens on a recorded release file with no signup. Connect your own Flagsmith to run a live check, then ship only when the docket is cleared.</p>
       <div class="code-block">
         <div class="code-head"><span>Browser</span></div>
         <pre>https://langersword.github.io/docket/app/</pre>
@@ -178,8 +180,23 @@ docket --config demo/docket.release.toml release ship --confirm --sign</pre>
       </div>
     </section>
 
+    <section id="data">
+      <p class="section-kicker">07 / Your data</p>
+      <h2>No account. Your data stays in this browser.</h2>
+      <p>The console is local-first. There is no login because there is nothing server-side to log in to: the API is stateless and has no database.</p>
+      <div class="feature-table" role="table" aria-label="What the console stores">
+        <div class="feature-row head" role="row"><span>What</span><span>Where and how</span><span>Leaves the device</span></div>
+        <div class="feature-row" role="row"><span>Connections and the release file</span><span>localStorage: name, base URL, environment key, events URL, the file you are editing</span><span>No</span></div>
+        <div class="feature-row" role="row"><span>Checks and signed records</span><span>IndexedDB: every live check with its full result, every signed record</span><span>No</span></div>
+        <div class="feature-row" role="row"><span>Admin token and signing key</span><span>Memory for the tab. Only if you choose to keep them: encrypted with your passphrase (PBKDF2, AES-GCM) before they touch storage</span><span>Only inside a request to the API</span></div>
+        <div class="feature-row" role="row"><span>Share link</span><span>The non-secret config, compressed into the URL hash. Never a token or a key</span><span>When you send it</span></div>
+        <div class="feature-row" role="row"><span>Workspace file</span><span>One JSON file with the above, minus every secret. Import it on another machine</span><span>When you move it</span></div>
+      </div>
+      <p class="note">Docket cannot recover a forgotten passphrase. Workspace, then Erase, removes everything the console stored. Signed records verify in the browser with WebCrypto, so the signing key is never sent anywhere to check a record.</p>
+    </section>
+
     <section id="limits">
-      <p class="section-kicker">07 / Honest limits</p>
+      <p class="section-kicker">08 / Honest limits</p>
       <h2>What it does not do yet.</h2>
       <ul class="limits-list">
         <li><strong>No post-ship guard.</strong> Once a winner is live, Docket does not watch the guardrail or roll it back.</li>
@@ -189,10 +206,10 @@ docket --config demo/docket.release.toml release ship --confirm --sign</pre>
     </section>
 
     <section id="faq">
-      <p class="section-kicker">08 / Questions</p>
+      <p class="section-kicker">09 / Questions</p>
       <h2>Short answers.</h2>
       <div class="faq-item"><h3>Does Docket replace Flagsmith?</h3><p>No. Flagsmith stores and evaluates the experiment. Docket reads the result and decides the release. Delete Flagsmith and Docket has no evidence.</p></div>
-      <div class="faq-item"><h3>Does the console store my token?</h3><p>No. The token and signing key live in browser memory for the tab, are sent to the API per request, and are never written to storage. The API has no database.</p></div>
+      <div class="faq-item"><h3>Does the console store my token?</h3><p>Not unless you ask it to. By default the token and signing key live in browser memory for the tab and are sent to the API only inside a request. If you choose to keep them, they are encrypted with a passphrase before they are written. The API has no database.</p></div>
       <div class="faq-item"><h3>What does exit 2 mean?</h3><p>The release is blocked. A case is broken, losing or guardrailed. Nothing was written.</p></div>
       <div class="faq-item"><h3>Can I use Flagsmith Cloud?</h3><p>Yes. Give the console the API base URL, environment key, admin token, and the events URL your app sends to. The release check reads the experiment results and audits the wiring.</p></div>
       <div class="faq-item"><h3>Where is the source?</h3><p><a href="https://github.com/LangerSword/docket">github.com/LangerSword/docket</a>. MIT.</p></div>

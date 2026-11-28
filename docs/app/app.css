@@ -77,8 +77,8 @@ input[type="text"], input[type="url"], input[type="password"], select, textarea 
 textarea { min-height: 120px; line-height: 1.5; resize: vertical; font-size: var(--step--1); white-space: pre; overflow: auto; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 input::placeholder, textarea::placeholder { color: var(--ink-faint); }
-.check { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; cursor: pointer; }
-.check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--ink); flex: none; }
+.check { display: flex; gap: 12px; align-items: center; min-height: 44px; margin-bottom: 8px; cursor: pointer; }
+.check input { width: 24px; height: 24px; margin: 0; accent-color: var(--ink); flex: none; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; }
 .inline { display: flex; gap: 8px; }
 .inline input { flex: 1; min-width: 0; }
