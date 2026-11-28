@@ -4,335 +4,171 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Docket - one case refuses the release</title>
-  <meta name="description" content="Docket reads every experiment in a release, audits the wiring, refuses the release when one case fails, and signs the record.">
+  <meta name="theme-color" content="#0c1511">
+  <title>Docket: a release is not allowed to proceed until every case clears</title>
+  <meta name="description" content="Docket audits the wiring of every Flagsmith experiment in a release, refuses the whole release when one case fails, and signs the decision. Open source, no account.">
   <link rel="canonical" href="https://langersword.github.io/docket/">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Docket - one case refuses the release">
-  <meta property="og:description" content="Release decisions for self-hosted Flagsmith. Audit every case, refuse the release when one fails, sign the record.">
-  <meta property="og:image" content="https://langersword.github.io/docket/media/og.png">
-  <meta property="og:url" content="https://langersword.github.io/docket/">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#1b2bb5">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:title" content="Docket: release decisions for Flagsmith experiments">
+  <meta property="og:description" content="One docket over every experiment in a release. One refused case blocks the release. The decision is signed.">
+  <meta property="og:image" content="https://langersword.github.io/docket/media/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/tokens.css">
   <link rel="stylesheet" href="assets/site.css">
-  <style>:root{--blue:#1b2bb5;--paper:#f1ead9;--ink:#0e100d;--red:#b83425}:focus-visible{outline:2px solid var(--paper);outline-offset:4px}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style>
-  <script>document.documentElement.classList.add('js');</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Docket","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, macOS, Windows","description":"Release decisions for Flagsmith experiments: audit, gate, ship and sign.","license":"https://opensource.org/license/mit","codeRepository":"https://github.com/LangerSword/docket","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="masthead">
-  <a class="brand" href="./" aria-label="Docket home" data-slot="brand">docket<span>.</span></a>
-  <p class="file-id">FILE 016-017 / CHECKOUT-NOV-2026</p>
-  <nav class="site-nav" id="site-nav" aria-label="Primary">
-    <a href="#reel">Cases</a>
+<header class="nav">
+  <a class="brand" href="#top">docket<span>.</span></a>
+  <nav aria-label="Site">
+    <a href="#evidence">Evidence</a>
+    <a href="#states">States</a>
     <a href="#record">Record</a>
-    <a href="docs/">Docs</a>
     <a href="#install">Install</a>
-      <a href="app/">Console</a>
+    <a href="docs/">Docs</a>
+    <a href="https://github.com/LangerSword/docket" rel="noopener">GitHub</a>
   </nav>
-  <div class="mast-actions">
-    <a class="mast-link" href="https://github.com/LangerSword/docket">GitHub <span aria-hidden="true">↗</span></a>
-    <button class="menu-button" id="menu-button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"><span></span><span></span></button>
-  </div>
+  <a class="btn nav-cta" href="app/">Open console</a>
 </header>
 
 <main id="main">
-
-  <section class="cover" id="file" aria-labelledby="cover-title">
-    <div class="cover-grid">
-      <div class="cover-copy">
-        <p class="micro">Toggle Wars / Track 03</p>
-        <h1 class="refused" id="cover-title" data-slot="headline">Refused</h1>
-        <p class="cover-line">A release is not one experiment. One case can refuse it.</p>
-        <p class="cover-lede" data-slot="thesis">Docket reads every experiment in a release, audits the wiring, and signs the decision. This two-case release stayed refused and wrote nothing.</p>
-        <div class="cover-actions" data-slot="action">
-          <a class="button button-paper" href="#reel">Inspect the file</a>
-          <a class="link-paper" href="#record">Read the record <span aria-hidden="true">↗</span></a>
-        </div>
+  <section class="hero" id="top" aria-labelledby="h1">
+    <div class="hero-copy">
+      <p class="px eyebrow">Toggle Wars / Track 03 / open-source Flagsmith</p>
+      <h1 id="h1"><span class="h1-word">Docket</span></h1>
+      <p class="lede">Flagsmith tells you a win probability. Docket tells you whether the release is <em>allowed to proceed</em>, and refuses with the numbers when it is not.</p>
+      <div class="cta">
+        <a class="btn" href="app/">Open the console <span class="nosign">no signup</span></a>
+        <button class="btn is-line copy" type="button" data-copy='pip install "git+https://github.com/LangerSword/docket"' aria-label="Copy the install command"><span class="copy-label">Copy pip install command</span></button>
       </div>
+    </div>
+    <figure class="hero-line">
+      <canvas id="hero-line" role="img" aria-label="A conveyor belt carries two release cases toward an inspection gate. The first clears. The second fails its guardrail, the belt stops, the shutter drops and a stamp imprints REFUSED on the release board."></canvas>
+      <figcaption class="px" id="hero-cap">Case 2 of 2 failed its guardrail. The belt stops. The release is refused.</figcaption>
+    </figure>
+    <ul class="rail" aria-label="At a glance">
+      <li><b class="px">7</b> decision states</li>
+      <li><b class="px">0</b> is the only exit code that ships</li>
+      <li><b class="px">HMAC</b> signed decision record</li>
+      <li><b class="px">0</b> accounts, no database</li>
+    </ul>
+  </section>
 
-      <article class="cover-file" data-artifact="release-docket" data-slot="inventory" aria-label="Release docket checkout-nov-2026, refused">
-        <header class="file-head">
-          <div>
-            <p class="micro dark">Release docket</p>
-            <p class="file-name">checkout-nov-2026</p>
-          </div>
-          <div class="file-mark">
-            <p class="file-date">27 Nov 2026<br><span>Development</span></p>
-            <span class="stamp">Refused</span>
-          </div>
-        </header>
+  <section class="evidence" id="evidence" aria-labelledby="h-evidence">
+    <div class="ev-copy">
+      <p class="px eyebrow">What a dashboard hides</p>
+      <h2 id="h-evidence">One number is not a decision.</h2>
+      <ol class="fails">
+        <li><b>The wiring lies.</b> A variation with no key records no exposures. A mistyped event leaves conversions at zero. The dashboard still looks healthy, so Docket runs 11 audits before it trusts a number.</li>
+        <li><b>A point estimate ships on noise.</b> An interval that crosses zero is not a win, whatever colour the number is. Docket gates on the interval.</li>
+        <li><b>The decision evaporates.</b> Nothing records who shipped what, on which numbers. Docket signs one record per release.</li>
+      </ol>
+      <p class="src" id="ev-src"></p>
+    </div>
+    <div class="ev-panel">
+      <div class="tabs" role="tablist" aria-label="Recorded cases">
+        <button role="tab" id="ev-tab-0" aria-selected="true" aria-controls="ev-pane" type="button"></button>
+        <button role="tab" id="ev-tab-1" aria-selected="false" aria-controls="ev-pane" type="button" tabindex="-1"></button>
+      </div>
+      <div id="ev-pane" role="tabpanel" aria-labelledby="ev-tab-0">
+        <div class="ev-head"><h3 id="ev-title"></h3><span class="chip" id="ev-chip"><i></i><b></b></span></div>
+        <pre class="ascii" id="ev-pre" tabindex="0" aria-label="Evidence for the selected case"></pre>
+      </div>
+      <p class="ev-foot">Computed in your browser from the recorded docket. <a href="app/">Run your own in the console.</a></p>
+    </div>
+  </section>
 
-        <div class="file-rows">
-          <div class="file-row">
-            <span class="row-id">16</span>
-            <span class="row-name">Checkout CTA</span>
-            <span class="row-state win">Winner</span>
-            <span class="row-note">+127.2% / interval clears zero / 11 checks pass</span>
-          </div>
-          <div class="file-row">
-            <span class="row-id">17</span>
-            <span class="row-name">Express checkout</span>
-            <span class="row-state refuse">Guardrail</span>
-            <span class="row-note">+151.2% primary / refunds +205.4% to +1,189.0%</span>
-          </div>
-        </div>
+  <section class="states" id="states" aria-labelledby="h-states">
+    <div class="st-head">
+      <p class="px eyebrow">The gate</p>
+      <h2 id="h-states">Seven states. One of them ships.</h2>
+      <p>A gate that cannot tell "not enough data" from "bad data" from "losing" will ship on noise. States are evaluated in this order, and every state carries the numbers that produced it.</p>
+    </div>
+    <table class="st-table">
+      <caption class="sr">The seven gate states, what each means and the exit code it returns</caption>
+      <thead><tr><th scope="col">State</th><th scope="col">Meaning</th><th scope="col">Exit</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span class="chip is-warn"><i></i>unreachable</span></th><td>API, auth, or results not computed yet</td><td>3</td></tr>
+        <tr><th scope="row"><span class="chip is-stop"><i></i>broken</span></th><td>Sample ratio mismatch, dead arm, or no exposures. The data cannot be trusted.</td><td>2</td></tr>
+        <tr><th scope="row"><span class="chip is-warn"><i></i>collecting</span></th><td>Below 50 identities or 5 conversions per arm. No result yet.</td><td>1</td></tr>
+        <tr><th scope="row"><span class="chip is-stop"><i></i>losing</span></th><td>The treatment loses. Do not ship.</td><td>2</td></tr>
+        <tr><th scope="row"><span class="chip is-stop"><i></i>guardrail</span></th><td>The winner regressed another metric beyond tolerance.</td><td>2</td></tr>
+        <tr><th scope="row"><span class="chip is-warn"><i></i>inconclusive</span></th><td>The interval still crosses zero. Docket prints how much more traffic it needs.</td><td>1</td></tr>
+        <tr class="is-yes"><th scope="row"><span class="chip is-go"><i></i>winner</span></th><td>Interval excludes zero in the expected direction, win probability above threshold, guardrails clean.</td><td>0</td></tr>
+      </tbody>
+    </table>
+  </section>
 
-        <div class="file-note">
-          <span class="note-label">Audit fixture</span>
-          <span>18 / broken wiring / 3 blocks / not in this release</span>
-        </div>
+  <section class="record" id="record" aria-labelledby="h-record">
+    <div class="rec-copy">
+      <p class="px eyebrow">The record</p>
+      <h2 id="h-record">Edit one digit. Watch it refuse.</h2>
+      <p>Every ship writes one record: every interval, every flag mutation, one HMAC-SHA256 over the canonical JSON. The record below was signed by the Python engine with a published sample key. Your browser verifies it with WebCrypto, byte for byte the same way.</p>
+      <p class="hint">Sample key: <code>docket-sample-key</code>. Change a number in the record, then verify.</p>
+      <form id="tamper-form" class="tamper">
+        <label class="sr" for="tamper-key">Signing key</label>
+        <input id="tamper-key" type="text" value="docket-sample-key" spellcheck="false" autocomplete="off">
+        <button class="btn" type="submit">Verify</button>
+        <button class="btn is-line" id="tamper-edit" type="button">Change the lift</button>
+        <button class="btn is-line" id="tamper-reset" type="button">Reset</button>
+      </form>
+      <p class="verdict-out" id="tamper-out" role="status" aria-live="polite"></p>
+    </div>
+    <label class="rec-box" for="tamper-text"><span class="sr">Decision record JSON, editable</span>
+      <textarea id="tamper-text" rows="18" spellcheck="false" wrap="off"></textarea>
+    </label>
+  </section>
 
-        <footer class="file-foot">
-          <div><strong>Release blocked</strong><span>1 of 2 cases cleared / exit 2</span></div>
-          <div class="file-sign"><em>not recorded</em><span>refused before mutation</span></div>
-        </footer>
+  <section class="install" id="install" aria-labelledby="h-install">
+    <div class="in-head">
+      <p class="px eyebrow">Run it</p>
+      <h2 id="h-install">One binary, one Action, one browser tab.</h2>
+    </div>
+    <div class="in-grid">
+      <article>
+        <h3 class="px">CLI</h3>
+        <pre class="term"><code><span class="t-dim">$</span> pip install "git+https://github.com/LangerSword/docket"
+<span class="t-dim">$</span> docket gate
+DECISION: INCONCLUSIVE  <span class="t-dim">(exit 1)</span>
+  leading variant: red
+  - interval still crosses zero</code></pre>
+        <button class="btn is-line copy" type="button" data-copy='pip install "git+https://github.com/LangerSword/docket"'><span class="copy-label">Copy install</span></button>
+      </article>
+      <article>
+        <h3 class="px">GitHub Action</h3>
+        <pre class="term"><code>- uses: actions/checkout@v4
+- uses: LangerSword/docket/action@v1
+  with:
+    command: release check</code></pre>
+        <p class="note">Exit 0 is the only status that lets the job pass.</p>
+      </article>
+      <article>
+        <h3 class="px">Console</h3>
+        <p>Paste a Flagsmith URL, an environment key and a token. Run a read-only check, read the decision, ship with a typed confirmation, keep the signed record.</p>
+        <p class="note">No account. Profiles, history and records stay in your browser. The token is encrypted if you choose to keep it.</p>
+        <a class="btn" href="app/">Open the console</a>
       </article>
     </div>
-
-    <div class="cover-rail" aria-label="Release status">
-      <span>16 / Checkout CTA / Winner</span>
-      <span>17 / Express checkout / Guardrail</span>
-      <span class="rail-red">Release / Blocked / Exit 2</span>
-      <span>Nothing written</span>
+    <div class="demo">
+      <h3 class="px">Or run the whole thing locally</h3>
+      <pre class="term"><code><span class="t-dim">$</span> git clone https://github.com/LangerSword/docket &amp;&amp; cd docket
+<span class="t-dim">$</span> make demo   <span class="t-dim"># self-hosted Flagsmith, a sample shop, traffic, audit, gate</span></code></pre>
     </div>
   </section>
-
-  <section class="reel" id="reel" aria-labelledby="reel-title">
-    <div class="reel-pin">
-      <div class="reel-meta">
-        <h2 id="reel-title">The file</h2>
-        <p>Three cases, one release. Move through the evidence.</p>
-      </div>
-
-      <div class="reel-track">
-        <article class="reel-panel panel-16" data-panel="16">
-          <div class="panel-copy">
-            <p class="micro">Case 16 / Checkout CTA</p>
-            <p class="panel-state win">Winner</p>
-            <p class="panel-big">+127.2<span>%</span></p>
-            <p class="panel-line">Eleven checks pass. The interval clears zero. This case would clear on its own.</p>
-            <a class="panel-link" href="reports/winner.html">Open the generated report <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="panel-paper">
-            <div class="paper-top"><span>Case 16</span><span class="win">Clears</span></div>
-            <div class="interval" style="--start:35.5%;--end:91.7%;--point:63.6%">
-              <span class="interval-zero"></span><span class="interval-band"></span><span class="interval-point"></span>
-            </div>
-            <div class="paper-scale"><span>+71.0%</span><span>+127.2%</span><span>+183.4%</span></div>
-            <dl class="paper-rows">
-              <div><dt>Chance to win</dt><dd>100.0%</dd></div>
-              <div><dt>Shoppers</dt><dd>1,600</dd></div>
-              <div><dt>Audit</dt><dd>11 pass</dd></div>
-              <div><dt>Exit</dt><dd>0</dd></div>
-            </dl>
-          </div>
-        </article>
-
-        <article class="reel-panel panel-17" data-panel="17">
-          <div class="panel-copy">
-            <p class="micro">Case 17 / Express checkout</p>
-            <p class="panel-state paper-state">Guardrail</p>
-            <p class="panel-big">+151.2<span>%</span></p>
-            <p class="panel-line">The primary metric wins. Refunds move the wrong way. This is the case that refuses the whole release.</p>
-            <a class="panel-link paper-link" href="reports/guardrail.html">Open the generated report <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="panel-paper guardrail-paper">
-            <div class="paper-top"><span>Refund guardrail</span><span class="refuse">Regressed</span></div>
-            <p class="guardrail-number">+1,189.0<span>%</span></p>
-            <p class="guardrail-caption">upper interval / tolerance 0.0% / exit 2</p>
-            <dl class="paper-rows">
-              <div><dt>Primary lift</dt><dd>+151.2%</dd></div>
-              <div><dt>Primary interval</dt><dd>+81.7% to +220.7%</dd></div>
-              <div><dt>Refunds</dt><dd class="refuse">+205.4% to +1,189.0%</dd></div>
-              <div><dt>Case result</dt><dd class="refuse">Refuses</dd></div>
-            </dl>
-          </div>
-        </article>
-
-        <article class="reel-panel panel-18" data-panel="18">
-          <div class="panel-copy">
-            <p class="micro light">Fixture 18 / Broken wiring</p>
-            <p class="panel-state mint">3 blocks</p>
-            <p class="panel-count">3</p>
-            <p class="panel-line light-line">The audit stops the experiment before statistics matter. A keyless variation, a misspelled event, a cloud events URL on a self-hosted instance.</p>
-            <a class="panel-link mint-link" href="reports/broken.html">Open the generated report <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="audit-print">
-            <div class="audit-top"><span>Audit / experiment 18</span><span class="refuse">3 blocks</span></div>
-            <div class="audit-line"><b>BLOCK</b><span>variant keys</span><em>1 variation has no key: red</em></div>
-            <div class="audit-line"><b>BLOCK</b><span>metric events</span><em>purchase_complete never arrived</em></div>
-            <div class="audit-line"><b>BLOCK</b><span>events url</span><em>points at Flagsmith Cloud</em></div>
-            <div class="audit-bottom"><span>5 checks pass</span><span>no decision</span></div>
-          </div>
-        </article>
-
-        <article class="reel-panel panel-release" data-panel="release">
-          <div class="panel-copy">
-            <p class="micro">Release / checkout-nov-2026</p>
-            <p class="panel-big release-big">Blocked<span>.</span></p>
-            <p class="panel-line">One case is enough. Docket pre-validated the mutations and wrote none of them. The release is not a warning; it is a refusal.</p>
-            <a class="panel-link" href="#record">Read the cleared record <span aria-hidden="true">↗</span></a>
-          </div>
-          <div class="release-stamp">
-            <span>1 of 2</span>
-            <strong>Cleared</strong>
-            <span>Exit 2</span>
-          </div>
-        </article>
-      </div>
-
-      <div class="reel-progress" aria-hidden="true">
-        <span class="progress-num">16</span>
-        <span class="progress-line"><i></i></span>
-        <span class="progress-num">17</span>
-        <span class="progress-num">18</span>
-        <span class="progress-num">Release</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="record" id="record" aria-labelledby="record-title">
-    <div class="record-intro">
-      <p class="micro">The record</p>
-      <h2 id="record-title">Only a cleared release writes one.</h2>
-      <p>This record is from a cleared one-case release. The two-case release above never wrote a flag. Edit a lift, an interval, an experiment id or a mutation and verification fails.</p>
-    </div>
-
-    <div class="record-paper" data-slot="proof">
-      <div class="record-head">
-        <p class="micro dark">Decision record</p>
-        <span class="record-stamp">Cleared</span>
-      </div>
-      <p class="record-name">checkout-nov-2026</p>
-      <div class="record-grid">
-        <dl class="record-rows">
-          <div><span>Aggregate</span><b>cleared / exit 0</b></div>
-          <div><span>Experiments</span><b>1</b></div>
-          <div><span>Winner</span><b>red / 100%</b></div>
-          <div><span>Signature</span><b>hmac-sha256 / 1db834ae297b</b></div>
-          <div><span>Ledger</span><b>1 record / 0 invalid</b></div>
-        </dl>
-        <div class="record-code">
-          <div class="code-head"><span>release.json</span><button class="copy" type="button" data-copy-target="record-json">Copy</button></div>
-          <pre id="record-json">{
-  "release": "checkout-nov-2026",
-  "aggregate": { "state": "cleared", "exit_code": 0 },
-  "experiments": [
-    { "id": 13, "verdict": { "state": "winner", "winner": "red" } }
-  ],
-  "signature": { "alg": "hmac-sha256", "key_id": "1db834ae297b" }
-}</pre>
-        </div>
-      </div>
-      <div class="record-command"><span>verify</span><code>docket verify release.json</code></div>
-      <p class="record-foot">Verified offline / 27 Nov 2026 / one-case release</p>
-    </div>
-  </section>
-
-  <section class="flagsmith" id="flagsmith" aria-labelledby="flagsmith-title">
-    <div class="flagsmith-grid">
-      <div class="flagsmith-copy">
-        <p class="micro">The source</p>
-        <h2 id="flagsmith-title">Delete Flagsmith and there is nothing to decide.</h2>
-        <p>The experiment results are the evidence. The wiring is the audit. The feature state is the release. Docket reads all three from the Flagsmith API and writes the winner back through the same API.</p>
-        <div class="endpoint-list">
-          <div><span>Results</span><code>GET /experiments/{id}/results/</code></div>
-          <div><span>Wiring</span><code>GET /warehouse-connections/{id}/events/</code></div>
-          <div><span>Mutation</span><code>POST /experiments/{id}/complete/</code></div>
-        </div>
-      </div>
-      <figure class="evidence-file">
-        <span class="evidence-stamp">Evidence</span>
-        <img src="media/flagsmith-express.png" width="1600" height="940" loading="eager" alt="The Express checkout experiment in Flagsmith, running with a winner probability above 99 percent.">
-        <figcaption>The Express experiment in Flagsmith at the same moment. Docket reads the result; it does not replace the platform.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <section class="install" id="install" aria-labelledby="install-title">
-    <div class="install-grid">
-      <div class="install-copy">
-        <p class="micro">Install</p>
-        <h2 id="install-title">One command. Every case.</h2>
-        <p>Self-hosted Flagsmith, two live experiments, a sample shop, and a release docket with a deliberately broken fixture. No account. No hosted service.</p>
-        <p class="install-note">Docker Compose and Python 3.11+. If port 8080 is taken, run <code>DOCKET_PORT=8088 make demo</code>.</p>
-        <div class="install-actions"><a class="button button-paper" href="app/">Open the console <span aria-hidden="true">↗</span></a><a class="link-paper" href="https://github.com/LangerSword/docket#run-the-whole-thing-in-one-command">Read the quickstart <span aria-hidden="true">↗</span></a></div>
-      </div>
-      <div class="paper-terminal">
-        <div class="code-tabs" role="tablist" aria-label="Install options">
-          <button class="code-tab" role="tab" id="tab-cli" aria-controls="panel-cli" aria-selected="true">CLI</button>
-          <button class="code-tab" role="tab" id="tab-action" aria-controls="panel-action" aria-selected="false" tabindex="-1">Action</button>
-          <button class="code-tab" role="tab" id="tab-docker" aria-controls="panel-docker" aria-selected="false" tabindex="-1">Docker</button>
-        </div>
-        <div class="code-panel" role="tabpanel" id="panel-cli" aria-labelledby="tab-cli">
-          <div class="code-head"><span>Terminal</span><button class="copy" type="button" data-copy-target="code-cli">Copy</button></div>
-          <pre id="code-cli">git clone https://github.com/LangerSword/docket
-cd docket
-make demo
-
-docket --config demo/docket.release.toml release check
-docket --config demo/docket.release.toml release ship --confirm --sign</pre>
-        </div>
-        <div class="code-panel" role="tabpanel" id="panel-action" aria-labelledby="tab-action" hidden>
-          <div class="code-head"><span>GitHub Actions</span><button class="copy" type="button" data-copy-target="code-action">Copy</button></div>
-          <pre id="code-action">- uses: LangerSword/docket/action@v1
-  with:
-    token: ${{ secrets.DOCKET_TOKEN }}
-    env: ${{ vars.FLAGSMITH_ENV }}
-    experiment: 16</pre>
-        </div>
-        <div class="code-panel" role="tabpanel" id="panel-docker" aria-labelledby="tab-docker" hidden>
-          <div class="code-head"><span>Docker</span><button class="copy" type="button" data-copy-target="code-docker">Copy</button></div>
-          <pre id="code-docker">docker compose up -d
-make seed
-make load
-make demo</pre>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="limits" id="limits" aria-labelledby="limits-title" data-slot="constraints">
-    <div class="memo-head">
-      <p class="micro dark">Known limits</p>
-      <h2 id="limits-title">What it does not do yet.</h2>
-    </div>
-    <div class="memo-rows">
-      <div><span>Post-ship</span><p>Once a winner is live, Docket does not watch the guardrail or roll it back.</p><b>Next</b></div>
-      <div><span>Hosted console</span><p>The browser console at <code>/app</code> is the next surface. Today the product is the CLI and the Action.</p><b>Next</b></div>
-      <div><span>Token scope</span><p>Docket needs the Flagsmith Admin API. Use a dedicated token and revoke it when the release is done.</p><b>Known</b></div>
-    </div>
-    <p class="memo-next">Next: <code>/app</code> console, post-ship guard, policy as code. <a href="https://github.com/LangerSword/docket/blob/main/ROADMAP.md">Read the roadmap <span aria-hidden="true">↗</span></a></p>
-  </section>
-
 </main>
 
-<footer class="site-footer">
-  <div class="footer-top">
-    <a class="brand" href="./">docket<span>.</span></a>
-    <p>Release decisions for self-hosted Flagsmith. One docket, every case, one signed record.</p>
-  </div>
-  <div class="footer-bottom">
-    <span>MIT / Toggle Wars, Track 03</span>
-    <div class="footer-links">
-      <a href="https://github.com/LangerSword/docket">GitHub</a>
-      <a href="https://github.com/LangerSword/docket#readme">README</a>
-      <a href="https://github.com/LangerSword/docket/blob/main/ROADMAP.md">Roadmap</a>
-      <a href="reports/winner.html">Reports</a>
-      <a href="docs/">Docs</a>
-      <a href="app/">Console</a>
-    </div>
-    <span>Demo shoppers are scripted. Experiments, exposures, statistics and mutations are real self-hosted Flagsmith.</span>
-  </div>
+<footer class="foot">
+  <p><a class="brand" href="#top">docket<span>.</span></a></p>
+  <p class="px">Built for Toggle Wars, Track 03. MIT licensed.</p>
+  <p><a href="https://github.com/LangerSword/docket" rel="noopener">Source</a> / <a href="docs/">Docs</a> / <a href="app/">Console</a> / <a href="https://github.com/Flagsmith/flagsmith" rel="noopener">Flagsmith</a></p>
 </footer>
 
 <script src="assets/vendor/gsap.min.js"></script>
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
-<script src="assets/site.js"></script>
+<script type="module" src="assets/site.js"></script>
 </body>
 </html>

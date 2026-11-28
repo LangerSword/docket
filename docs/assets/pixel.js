@@ -294,7 +294,7 @@ export class ReleaseLine {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cssW = Math.max(240, this.canvas.clientWidth || this.canvas.parentElement.clientWidth || 600);
     const target = cssW * dpr;
-    this.scale = Math.max(2, Math.floor(target / 290));
+    this.scale = Math.max(1, Math.floor(target / 250)); // logical width never below 250: the board sits right of the gate
     this.W = Math.ceil(target / this.scale);
     this.canvas.width = this.W * this.scale;
     this.canvas.height = this.H * this.scale;
@@ -306,7 +306,7 @@ export class ReleaseLine {
 
   layout() {
     const W = this.W;
-    this.gx = Math.round(W * 0.5);
+    this.gx = Math.max(100, Math.min(Math.round(W * 0.5), W - 130));
     this.by = this.H - 26;                   // belt top
     // time the belt runs before the failing crate is detected
     const entryX = -12;                      // crate 2 starts just off screen
@@ -463,7 +463,7 @@ const VERDICT = { winner: "go", losing: "stop", guardrail: "stop", broken: "stop
 export function renderRelease(canvas, cases, aggregate) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = Math.max(240, canvas.clientWidth || 600);
-  const scale = Math.max(2, Math.floor((cssW * dpr) / 260));
+  const scale = Math.max(1, Math.floor((cssW * dpr) / 250));
   const W = Math.ceil((cssW * dpr) / scale), H = 88;
   canvas.width = W * scale; canvas.height = H * scale;
   canvas.style.height = `${(H * scale) / dpr}px`;

@@ -1,5 +1,5 @@
 import { profiles, draft, vault, runs, records, packShare, unpackShare, exportWorkspace, importWorkspace, ledgerJsonl } from "../assets/store.js";
-import { armLines, intervalLine, parseGuardrail, fmt } from "../assets/ascii.js";
+import { evidenceHtml } from "../assets/ascii.js";
 import { verify as verifyRecord } from "../assets/attest.js";
 import { renderRelease } from "../assets/pixel.js";
 
@@ -103,30 +103,6 @@ const canShip = () => S.mode === "live" && S.docket && S.docket.state === "clear
 /* ---------- rendering ---------- */
 function chip(kind, text) { return `<span class="chip is-${kind}"><i></i>${esc(text)}</span>`; }
 
-function evidenceText(c) {
-  const v = c.verdict, L = [];
-  armLines(v.arms || {}).forEach((l) => L.push(esc(l)));
-  const inf = v.inference || {};
-  for (const k of Object.keys(inf)) {
-    const i = inf[k];
-    const lo = Math.min(-0.25, i.ci_low - 0.1), hi = Math.max(0.5, i.ci_high * 1.1);
-    const crosses = i.ci_low <= 0 && i.ci_high >= 0;
-    L.push("");
-    L.push(esc(`${fmt.pad(k, 9)} lift ${fmt.pct(i.lift)}   95% [${fmt.pct(i.ci_low)}, ${fmt.pct(i.ci_high)}]   chance to win ${(i.chance_to_win * 100).toFixed(1)}%`));
-    L.push(`<span class="t-${crosses ? "warn" : "go"}">${esc("          " + intervalLine(i.ci_low, i.ci_high, i.lift, { min: lo, max: hi }))}</span>`);
-    L.push(`<span class="t-dim">${esc(`          ${fmt.pct(lo, 0)}${" ".repeat(34)}${fmt.pct(hi, 0)}   ┊ = no change`)}</span>`);
-  }
-  const g = parseGuardrail(v.reasons);
-  if (g) {
-    const lo = Math.min(-0.25, g.lo - 0.1), hi = Math.max(g.hi * 1.05, g.tol + 0.5);
-    L.push("");
-    L.push(esc(`guardrail ${g.metric}   95% [${fmt.pct(g.lo)}, ${fmt.pct(g.hi)}]   tolerance ${fmt.pct(g.tol)} (┊)`));
-    L.push(`<span class="t-stop">${esc("          " + intervalLine(g.lo, g.hi, (g.lo + g.hi) / 2, { min: lo, max: hi }))}</span>`);
-  }
-  if (typeof v.srm_p === "number") L.push("", `<span class="t-dim">${esc(`sample ratio p = ${v.srm_p.toFixed(4)}   as of ${v.as_of || "n/a"}`)}</span>`);
-  return L.join("\n");
-}
-
 function caseCard(c) {
   const kind = kindOf(c.state);
   const checks = [...(c.checks || [])].sort((a, b) => ({ fail: 0, warn: 1, pass: 2 }[a.status] ?? 3) - ({ fail: 0, warn: 1, pass: 2 }[b.status] ?? 3));
@@ -134,7 +110,7 @@ function caseCard(c) {
   const rows = checks.map((k) => `<li><span class="st ${esc(k.status)}">${esc(k.status)}</span><span>${esc(k.name)}: ${esc(k.detail)}${k.fix ? `<span class="fix">fix: ${esc(k.fix)}</span>` : ""}</span></li>`).join("");
   return `<article class="case is-${kind === "go" ? "go" : kind === "stop" ? "stop" : ""}">
     <header class="case-head"><h3><span class="px">#${esc(c.id)}</span>${esc(c.label)}</h3>${chip(kind, c.state)}</header>
-    <div class="case-body"><ul class="reasons">${reasons}</ul><pre class="ascii" tabindex="0" aria-label="Evidence for ${esc(c.label)}">${evidenceText(c)}</pre><ul class="checks">${rows}</ul></div>
+    <div class="case-body"><ul class="reasons">${reasons}</ul><pre class="ascii" tabindex="0" aria-label="Evidence for ${esc(c.label)}">${evidenceHtml(c)}</pre><ul class="checks">${rows}</ul></div>
   </article>`;
 }
 

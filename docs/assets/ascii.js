@@ -59,3 +59,32 @@ export const fmt = { pct, pad, padL };
 export function checkLines(checks) {
   return checks.map((c) => `${pad(c.status.toUpperCase(), 5)} ${pad(c.name, 15)} ${c.detail}`);
 }
+
+const escape = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* The evidence block for one case, as HTML for a <pre>. Every value from the
+ * engine is escaped; the only raw markup is the colour spans written here. */
+export function evidenceHtml(c) {
+  const v = c.verdict, L = [];
+  armLines(v.arms || {}).forEach((l) => L.push(escape(l)));
+  const inf = v.inference || {};
+  for (const k of Object.keys(inf)) {
+    const i = inf[k];
+    const lo = Math.min(-0.25, i.ci_low - 0.1), hi = Math.max(0.5, i.ci_high * 1.1);
+    const crosses = i.ci_low <= 0 && i.ci_high >= 0;
+    L.push("");
+    L.push(escape(`${pad(k, 9)} lift ${pct(i.lift)}   95% [${pct(i.ci_low)}, ${pct(i.ci_high)}]   chance to win ${(i.chance_to_win * 100).toFixed(1)}%`));
+    L.push(`<span class="t-${crosses ? "warn" : "go"}">${escape("          " + intervalLine(i.ci_low, i.ci_high, i.lift, { min: lo, max: hi }))}</span>`);
+    const left = pct(lo, 0), right = pct(hi, 0);
+    L.push(`<span class="t-dim">${escape(`          ${left}${" ".repeat(Math.max(1, 44 - left.length - right.length))}${right}   ┊ = no change`)}</span>`);
+  }
+  const g = parseGuardrail(v.reasons);
+  if (g) {
+    const lo = Math.min(-0.25, g.lo - 0.1), hi = Math.max(g.hi * 1.05, g.tol + 0.5);
+    L.push("");
+    L.push(escape(`guardrail ${g.metric}   95% [${pct(g.lo)}, ${pct(g.hi)}]   tolerance ${pct(g.tol)} (┊)`));
+    L.push(`<span class="t-stop">${escape("          " + intervalLine(g.lo, g.hi, (g.lo + g.hi) / 2, { min: lo, max: hi }))}</span>`);
+  }
+  if (typeof v.srm_p === "number") L.push("", `<span class="t-dim">${escape(`sample ratio p = ${v.srm_p.toFixed(4)}   as of ${v.as_of || "n/a"}`)}</span>`);
+  return L.join("\n");
+}

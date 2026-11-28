@@ -1,193 +1,107 @@
-(function () {
-  "use strict";
+import { ReleaseLine } from "./pixel.js";
+import { evidenceHtml, parseGuardrail, fmt } from "./ascii.js";
+import { verify } from "./attest.js";
 
-  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var gsap = window.gsap;
-  var ScrollTrigger = window.ScrollTrigger;
-  if (gsap && ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+const $ = (id) => document.getElementById(id);
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const g = window.gsap;
+const KIND = { winner: "go", losing: "stop", guardrail: "stop", broken: "stop", inconclusive: "warn", collecting: "warn", unreachable: "warn" };
 
-  /* menu */
-  var menu = document.getElementById("menu-button");
-  var nav = document.getElementById("site-nav");
-  if (menu && nav) {
-    var setMenu = function (open) {
-      nav.classList.toggle("is-open", open);
-      menu.setAttribute("aria-expanded", open ? "true" : "false");
-      menu.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-    };
-    menu.addEventListener("click", function () {
-      setMenu(menu.getAttribute("aria-expanded") !== "true");
-    });
-    nav.addEventListener("click", function (event) {
-      if (event.target.closest("a")) setMenu(false);
-    });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") setMenu(false);
-    });
-    window.addEventListener("resize", function () {
-      if (window.innerWidth > 820) setMenu(false);
-    });
+/* ---------- hero: the refusal, drawn live ---------- */
+const canvas = $("hero-line");
+const line = new ReleaseLine(canvas, { reduced });
+line.start();
+let rz = 0;
+new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => line.resize(), 120); }).observe(canvas.parentElement);
+
+/* One load director: the word rises letter by letter, then the rest settles.
+ * Everything is visible at rest, so a script failure leaves a finished page. */
+const word = document.querySelector(".h1-word");
+if (g && !reduced && word) {
+  const text = word.textContent;
+  word.setAttribute("aria-label", text);
+  word.textContent = "";
+  for (const c of text) {
+    const s = document.createElement("span");
+    s.className = "ch"; s.setAttribute("aria-hidden", "true"); s.textContent = c;
+    word.appendChild(s);
   }
+  const ease = "power4.out";
+  const tl = g.timeline({ defaults: { ease } });
+  tl.from(".h1-word .ch", { yPercent: 32, opacity: 0.35, duration: 0.7, stagger: 0.045 }, 0)
+    .from(".eyebrow, .lede, .cta", { y: 14, opacity: 0, duration: 0.6, stagger: 0.08 }, 0.25)
+    .from(".hero-line", { opacity: 0, duration: 0.6 }, 0.3)
+    .from(".rail li", { y: 8, opacity: 0, duration: 0.45, stagger: 0.06 }, 0.7);
+  setTimeout(() => tl.progress(1), 3200); // safety net: never leave content mid-tween
+}
 
-  /* clean anchors, no hashes left behind */
-  document.addEventListener("click", function (event) {
-    var link = event.target.closest('a[href^="#"]');
-    if (!link) return;
-    var href = link.getAttribute("href");
-    if (!href || href === "#") return;
-    var target = document.querySelector(href);
-    if (!target) return;
-    event.preventDefault();
-    target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    history.replaceState(null, "", window.location.pathname + window.location.search);
-  }, false);
-
-  if (window.location.hash) {
-    var initial = document.querySelector(window.location.hash);
-    if (initial) {
-      window.requestAnimationFrame(function () {
-        initial.scrollIntoView({ behavior: "auto", block: "start" });
-        history.replaceState(null, "", window.location.pathname + window.location.search);
-      });
-    }
-  }
-
-  /* install tabs */
-  var tablist = document.querySelector(".code-tabs");
-  if (tablist) {
-    var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
-    var choose = function (tab) {
-      tabs.forEach(function (item) {
-        var active = item === tab;
-        item.setAttribute("aria-selected", active ? "true" : "false");
-        item.tabIndex = active ? 0 : -1;
-        var panel = document.getElementById(item.getAttribute("aria-controls"));
-        if (panel) panel.hidden = !active;
-      });
-    };
-    tabs.forEach(function (tab, index) {
-      tab.addEventListener("click", function () { choose(tab); });
-      tab.addEventListener("keydown", function (event) {
-        var next = null;
-        if (event.key === "ArrowRight" || event.key === "ArrowDown") next = tabs[(index + 1) % tabs.length];
-        if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = tabs[(index - 1 + tabs.length) % tabs.length];
-        if (event.key === "Home") next = tabs[0];
-        if (event.key === "End") next = tabs[tabs.length - 1];
-        if (next) { event.preventDefault(); choose(next); next.focus(); }
-      });
-    });
-  }
-
-  /* copy */
-  document.querySelectorAll(".copy[data-copy-target]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      var target = document.getElementById(button.getAttribute("data-copy-target"));
-      if (!target) return;
-      var text = target.innerText;
-      var done = function () {
-        var old = button.textContent;
-        button.textContent = "Copied";
-        window.setTimeout(function () { button.textContent = old; }, 1300);
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () {});
-      } else {
-        var area = document.createElement("textarea");
-        area.value = text;
-        area.setAttribute("readonly", "");
-        area.style.position = "fixed";
-        area.style.opacity = "0";
-        document.body.appendChild(area);
-        area.select();
-        try { document.execCommand("copy"); done(); } catch (error) {}
-        document.body.removeChild(area);
-      }
-    });
+/* ---------- evidence: the recorded docket, rendered by the console's own code ---------- */
+fetch("app/demo.json").then((r) => r.json()).then((demo) => {
+  const cases = demo.release.cases;
+  const pick = (i) => {
+    const c = cases[i];
+    [0, 1].forEach((k) => { const t = $("ev-tab-" + k); t.setAttribute("aria-selected", String(k === i)); t.tabIndex = k === i ? 0 : -1; });
+    $("ev-pane").setAttribute("aria-labelledby", "ev-tab-" + i);
+    $("ev-title").textContent = `#${c.id} ${c.label}`;
+    const chip = $("ev-chip");
+    chip.className = "chip is-" + (KIND[c.state] || "warn");
+    chip.querySelector("b").textContent = c.state;
+    $("ev-pre").innerHTML = evidenceHtml(c); // evidenceHtml escapes every engine value
+  };
+  cases.slice(0, 2).forEach((c, i) => {
+    const t = $("ev-tab-" + i);
+    t.textContent = `#${c.id} ${c.label}`;
+    t.addEventListener("click", () => pick(i));
+    t.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); pick(1 - i); $("ev-tab-" + (1 - i)).focus(); } });
   });
-
-  /* the cover enters like a file being opened */
-  if (gsap && !reduce) {
-    var intro = gsap.timeline({ defaults: { ease: "power4.out" } });
-    intro
-      .from(".refused", { clipPath: "inset(100% 0 0 0)", y: 34, duration: 1.05 }, 0)
-      .from(".cover-file", { rotate: 8, y: 54, opacity: 0, duration: 1.1 }, 0.08)
-      .from(".cover-copy .micro, .cover-line, .cover-lede, .cover-actions", {
-        y: 16, opacity: 0, duration: 0.75, stagger: 0.07
-      }, 0.18)
-      .from(".stamp", { scale: 1.7, rotate: -18, opacity: 0, duration: 0.45, ease: "back.out(2)" }, 0.78);
+  pick(cases.length > 1 ? 1 : 0); // lead with the refusal
+  $("ev-src").textContent = demo.source;
+  const refused = cases.find((c) => parseGuardrail(c.verdict.reasons));
+  if (refused) {
+    const gr = parseGuardrail(refused.verdict.reasons);
+    $("hero-cap").textContent = `Case #${refused.id} (${refused.label}) failed its guardrail: ${gr.metric} moved ${fmt.pct(gr.lo)} to ${fmt.pct(gr.hi)} against a ${fmt.pct(gr.tol)} tolerance. The belt stops. The release is refused.`;
   }
+}).catch(() => { $("ev-src").textContent = "The recorded docket could not be loaded."; });
 
-  /* the horizontal evidence reel */
-  if (gsap && ScrollTrigger) {
-    var media = gsap.matchMedia();
-    media.add("(min-width: 1001px) and (prefers-reduced-motion: no-preference)", function () {
-      var reel = document.querySelector(".reel");
-      var track = document.querySelector(".reel-track");
-      var panels = Array.prototype.slice.call(document.querySelectorAll(".reel-panel"));
-      var progressLine = document.querySelector(".progress-line i");
-      var progressNums = Array.prototype.slice.call(document.querySelectorAll(".progress-num"));
-      if (!reel || !track) return;
+/* ---------- the record: edit a digit, watch it refuse ---------- */
+let sample = "";
+const text = $("tamper-text"), out = $("tamper-out");
+fetch("app/sample-record.json").then((r) => r.text()).then((t) => { sample = t.trim(); text.value = sample; });
+const say = (ok, msg) => { out.textContent = (ok ? "Valid: " : "Refused: ") + msg; out.className = "verdict-out " + (ok ? "is-go" : "is-stop"); };
+$("tamper-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  let rec;
+  try { rec = JSON.parse(text.value); } catch { out.textContent = "Refused: the text is not valid JSON."; out.className = "verdict-out is-stop"; return; }
+  const key = $("tamper-key").value;
+  if (!key) { out.textContent = "Enter a signing key."; out.className = "verdict-out is-stop"; return; }
+  const r = await verify(rec, key);
+  say(r.ok, r.message);
+});
+$("tamper-edit").addEventListener("click", () => {
+  const m = /("lift":\s*)(-?\d+\.\d+)/.exec(text.value);
+  if (!m) return;
+  const bumped = (parseFloat(m[2]) + 0.1).toFixed(m[2].split(".")[1].length);
+  const at = m.index + m[1].length;
+  text.value = text.value.slice(0, at) + bumped + text.value.slice(at + m[2].length);
+  text.focus(); text.setSelectionRange(at, at + bumped.length);
+  $("tamper-form").requestSubmit();
+});
+$("tamper-reset").addEventListener("click", () => { text.value = sample; out.textContent = ""; out.className = "verdict-out"; });
 
-      reel.classList.add("is-horizontal");
-      var distance = function () {
-        return Math.max(0, track.scrollWidth - window.innerWidth);
-      };
-      var tween = gsap.to(track, {
-        x: function () { return -distance(); },
-        ease: "none",
-        scrollTrigger: {
-          trigger: reel,
-          start: "top top",
-          end: function () { return "+=" + distance(); },
-          pin: true,
-          scrub: 1,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: function (self) {
-            if (progressLine) progressLine.style.width = (self.progress * 100).toFixed(2) + "%";
-            var active = Math.min(progressNums.length - 1, Math.floor(self.progress * progressNums.length));
-            progressNums.forEach(function (item, index) {
-              item.classList.toggle("is-active", index === active);
-            });
-          }
-        }
-      });
+/* ---------- copy buttons ---------- */
+document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", async () => {
+  const label = b.querySelector(".copy-label"), was = label.textContent;
+  try { await navigator.clipboard.writeText(b.dataset.copy); label.textContent = "Copied"; } catch { label.textContent = "Select and copy from the page"; }
+  setTimeout(() => { label.textContent = was; }, 1800);
+}));
 
-      panels.forEach(function (panel) {
-        ScrollTrigger.create({
-          trigger: panel,
-          containerAnimation: tween,
-          start: "left 72%",
-          onEnter: function () { panel.classList.add("is-live"); },
-          onLeaveBack: function () { panel.classList.remove("is-live"); }
-        });
-      });
-
-      return function () {
-        reel.classList.remove("is-horizontal");
-        gsap.set(track, { clearProps: "transform" });
-        if (progressLine) progressLine.style.width = "0%";
-      };
-    });
-  }
-
-  /* keep content visible without JS; animate only the transform */
-  var reveals = document.querySelectorAll(".reveal");
-  if (reduce || !("IntersectionObserver" in window)) {
-    reveals.forEach(function (item) { item.classList.add("is-in"); });
-  } else {
-    var observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-in");
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { rootMargin: "0px 0px -8% 0px", threshold: .06 });
-    reveals.forEach(function (item) { observer.observe(item); });
-  }
-
-  if (document.fonts && document.fonts.ready && window.ScrollTrigger) {
-    document.fonts.ready.then(function () { window.ScrollTrigger.refresh(); });
-  }
-})();
+/* ---------- scroll reveals: content starts visible; a missed trigger costs nothing ---------- */
+if (g && g.ScrollTrigger && !reduced) {
+  g.registerPlugin(g.ScrollTrigger);
+  g.defaults({ ease: "power4.out" });
+  g.ScrollTrigger.batch(".evidence > *, .states > *, .record > *, .install > *", {
+    start: "top 88%", once: true,
+    onEnter: (els) => g.fromTo(els, { y: 22, opacity: 0.001 }, { y: 0, opacity: 1, duration: 0.7, stagger: 0.1, overwrite: true, clearProps: "transform,opacity" }),
+  });
+  setTimeout(() => g.set(".evidence > *, .states > *, .record > *, .install > *", { clearProps: "transform,opacity" }), 6000);
+}
