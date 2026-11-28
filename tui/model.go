@@ -24,6 +24,7 @@ const (
 	screenConnect
 	screenConfirm
 	screenHelp
+	screenPicker
 )
 
 type checkDoneMsg struct {
@@ -54,13 +55,16 @@ type Model struct {
 	record *Record
 	index  int
 
-	config      UserConfig
-	theme       string
-	auditOpen   bool
-	connectStep int
-	homeIndex   int
-	profileName string
-	helpReturn  screen
+	config       UserConfig
+	theme        string
+	auditOpen    bool
+	connectStep  int
+	homeIndex    int
+	profileName  string
+	helpReturn   screen
+	pickerKind   string
+	pickerIndex  int
+	pickerReturn screen
 
 	busy    bool
 	spinner spinner.Model
@@ -304,6 +308,8 @@ func (m Model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			}
 		}
 		return m, nil
+	case screenPicker:
+		return m.updatePickerKey(msg, key)
 	}
 	return m, nil
 }
@@ -753,6 +759,8 @@ func (m Model) View() string {
 		body = m.confirmView(bodyHeight)
 	case screenHelp:
 		body = m.helpView(bodyHeight)
+	case screenPicker:
+		body = m.pickerView(bodyHeight)
 	default:
 		body = m.mainView(bodyHeight)
 	}
@@ -787,6 +795,8 @@ func (m Model) headerView() string {
 		left += stylePale.Render("  connect")
 	case screenHelp:
 		left += stylePale.Render("  help")
+	case screenPicker:
+		left += stylePale.Render("  pick")
 	default:
 		left += "  " + stateStamp(state) + styleBold.Render(m.docket.Release)
 	}
@@ -963,6 +973,26 @@ func (m Model) decisionView(width, height int) string {
 	lines = append(lines, styleBold.Render(pct(inference.Lift))+styleMuted.Render(" lift versus control"))
 	if leader != "" {
 		lines = append(lines, styleMuted.Render(" leading arm: "+leader))
+	}
+	if c.Verdict != nil && len(c.Verdict.Arms) > 0 {
+		lines = append(lines, "")
+		lines = append(lines, styleMuted.Render(" VARIANTS"))
+		order := []string{"control", leader}
+		seen := map[string]bool{}
+		for _, key := range order {
+			arm, ok := c.Verdict.Arms[key]
+			if !ok || seen[key] {
+				continue
+			}
+			seen[key] = true
+			lines = append(lines, fitLine(fmt.Sprintf("  %-8s %6s  %6.2f%%", key, num(arm.N), arm.Mean*100), inner))
+		}
+		for key, arm := range c.Verdict.Arms {
+			if seen[key] {
+				continue
+			}
+			lines = append(lines, fitLine(fmt.Sprintf("  %-8s %6s  %6.2f%%", key, num(arm.N), arm.Mean*100), inner))
+		}
 	}
 	lines = append(lines, "")
 	lines = append(lines, " "+m.intervalBar(c, inner-2))

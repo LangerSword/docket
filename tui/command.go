@@ -69,7 +69,7 @@ func (m Model) executeCommand() (tea.Model, tea.Cmd) {
 		}
 	case "open":
 		if arg == "" {
-			return m.openHomeSelection()
+			return m.openPicker("profiles")
 		}
 		for i, entry := range m.homeEntries() {
 			if strings.EqualFold(entry.Name, arg) {
@@ -85,8 +85,7 @@ func (m Model) executeCommand() (tea.Model, tea.Cmd) {
 		return m.openDemoCheck()
 	case "case", "select":
 		if arg == "" {
-			m.err = "Usage: case <experiment id>"
-			return m, nil
+			return m.openPicker("cases")
 		}
 		id, err := strconv.Atoi(arg)
 		if err != nil {
@@ -133,11 +132,14 @@ func (m Model) executeCommand() (tea.Model, tea.Cmd) {
 		return m.startVerify()
 	case "write", "download":
 		return m.writeRecord()
-	case "back", "home", "profiles":
+	case "back", "home":
 		m.screen = screenHome
-		m.blurCommand()
 		m.focusCommand()
 		m.status = "Release room."
+	case "profiles":
+		return m.openPicker("profiles")
+	case "commands":
+		return m.openPicker("commands")
 	case "search", "filter":
 		m.filter = arg
 		m.index = 0

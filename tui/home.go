@@ -56,12 +56,17 @@ func (m Model) homeView(height int) string {
 		"  ╚═════╝  ╚═════╝  ╚═════╝╚═╝  ╚═╝╚══════╝   ╚═╝   ",
 	}
 	var lines []string
-	if width >= 72 {
+	switch {
+	case m.width >= 116:
 		for _, line := range logo {
 			lines = append(lines, styleBrand.Render(fitLine(line, width-4)))
 		}
 		lines = append(lines, styleMuted.Render("  release decisions for Flagsmith experiments"))
-	} else {
+	case width >= 58:
+		lines = append(lines, styleAccent.Render("  docket"))
+		lines = append(lines, styleMuted.Render(fitLine("  release decisions for Flagsmith experiments", width-8)))
+		lines = append(lines, styleDim.Render("  "+strings.Repeat("─", max(8, width-12))))
+	default:
 		lines = append(lines, styleBrand.Render("  docket."))
 		lines = append(lines, styleMuted.Render("  release decisions"))
 	}
@@ -202,4 +207,11 @@ func (m Model) openHomeSelection() (tea.Model, tea.Cmd) {
 		m.startCheck()
 		return m, nil
 	}
+}
+
+func centerText(text string, width int) string {
+	text = fitLine(text, width)
+	pad := max(0, width-lipgloss.Width(text))
+	left := pad / 2
+	return strings.Repeat(" ", left) + text + strings.Repeat(" ", pad-left)
 }

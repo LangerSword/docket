@@ -10,8 +10,9 @@ REA parsed the shipped JavaScript tree as static evidence:
 
 - 591 modules, 531,803 AST nodes, 799 findings.
 - JavaScript was never executed.
-- The bundle exceeded the analyzer heap while following the semantic graph, so
-  coverage is partial. Theme and layout values below were checked against the
+- A 4 GB retry returned a partial semantic graph; an 8 GB retry was killed with
+  SIGKILL during the semantic phase. Full bundle coverage is not available from
+  this analyzer run. Theme and layout values below were checked against the
   corresponding source files and are not presented as runtime observations.
 
 ## Theme seeds

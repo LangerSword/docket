@@ -80,6 +80,9 @@ func main() {
 			model.shipInput.Focus()
 		case "help":
 			model.screen = screenHelp
+		case "picker":
+			model.screen = screenPicker
+			model.pickerKind = "profiles"
 		}
 		fmt.Print(model.View())
 		return
