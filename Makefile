@@ -1,4 +1,6 @@
-.PHONY: demo up seed app stop clean test
+.PHONY: demo up seed app stop clean test tui tui-all tui-test tui-install desktop desktop-check
+
+GO ?= $(HOME)/tools/go/bin/go
 
 # The full walkthrough: stack, seed, shop, traffic, audit, gate.
 demo:
@@ -23,3 +25,31 @@ clean:
 
 test:
 	python3 -m pytest tests -q
+
+tui:
+	mkdir -p build
+	cd tui && $(GO) build -trimpath -ldflags="-s -w" -o ../build/docket-tui .
+
+tui-all:
+	mkdir -p build
+	cd tui && GOOS=linux GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o ../build/docket-tui-linux-amd64 .
+	cd tui && GOOS=darwin GOARCH=arm64 $(GO) build -trimpath -ldflags="-s -w" -o ../build/docket-tui-darwin-arm64 .
+	cd tui && GOOS=darwin GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o ../build/docket-tui-darwin-amd64 .
+	cd tui && GOOS=windows GOARCH=amd64 $(GO) build -trimpath -ldflags="-s -w" -o ../build/docket-tui-windows-amd64.exe .
+
+tui-test:
+	cd tui && $(GO) test ./...
+
+tui-install: tui
+	install -Dm755 build/docket-tui $(HOME)/.local/bin/docket-tui
+
+desktop:
+	cd desktop && npm install --no-audit --no-fund
+	cd desktop && npm run build
+	cd desktop && npm run tauri build -- --no-bundle
+
+desktop-check:
+	cd desktop && npm ci --no-audit --no-fund
+	cd desktop && npm run build
+	cd desktop/src-tauri && cargo check
+	cd desktop/src-tauri && cargo test

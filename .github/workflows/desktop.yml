@@ -1,0 +1,62 @@
+name: desktop
+
+on:
+  push:
+    paths:
+      - "desktop/**"
+      - "docs/app/**"
+      - ".github/workflows/desktop.yml"
+  pull_request:
+    paths:
+      - "desktop/**"
+      - "docs/app/**"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            bundles: deb,appimage
+          - os: macos-latest
+            bundles: app,dmg
+          - os: windows-latest
+            bundles: nsis,msi
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux webview dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build frontend
+        run: npm run build
+      - name: Check Rust
+        working-directory: desktop/src-tauri
+        run: cargo check
+      - name: Test Rust
+        working-directory: desktop/src-tauri
+        run: cargo test
+      - name: Build desktop bundles
+        run: npm run tauri build -- --bundles "${{ matrix.bundles }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docket-desktop-${{ matrix.os }}
+          path: |
+            desktop/src-tauri/target/release/bundle/**
+            desktop/src-tauri/target/release/docket-desktop
+            desktop/src-tauri/target/release/docket-desktop.exe
+          if-no-files-found: error

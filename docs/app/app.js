@@ -374,6 +374,20 @@
   }
 
   function api(path, body) {
+    if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+      return window.__TAURI__.core.invoke("docket_api", { base: API, path: path, body: body }).then(function (result) {
+        var status = result && result.status || 0;
+        var data = result && result.body || {};
+        if (status < 200 || status > 299) {
+          var nativeDetail = data && data.error ? data.error : {};
+          var nativeError = new Error(nativeDetail.message || ("Request failed with " + status));
+          nativeError.status = status;
+          nativeError.detail = nativeDetail;
+          throw nativeError;
+        }
+        return data;
+      });
+    }
     return fetch(API + path, {
       method: "POST",
       headers: { "content-type": "application/json" },

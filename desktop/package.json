@@ -1,0 +1,14 @@
+{
+  "name": "docket-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Docket release room as a native desktop shell",
+  "scripts": {
+    "prepare": "node prepare.mjs",
+    "build": "node prepare.mjs",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0"
+  }
+}

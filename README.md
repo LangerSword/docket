@@ -99,6 +99,31 @@ The console is the same release file in the browser, with no signup and no store
 
 The console uses the stateless API in `server/`, deployed with the SAM template in `template.yaml`. The API accepts only public HTTPS targets when deployed, blocks private and link-local addresses, and has no database. Demo mode is a recorded snapshot; live mode reads the user's own Flagsmith.
 
+## Terminal and desktop
+
+Two native clients share the same release engine and the same API:
+
+- **`docket-tui`** is a Go + Charm Bubble Tea terminal room. It opens on an
+  embedded blocked docket, then `c` connects a live Flagsmith. The wide view is
+  a three-column docket: case rail, paper decision file, signed-record ledger.
+  Below 112 columns the ledger folds away; below 82 the case rail becomes a
+  one-line selector. `r` checks, `s` ships only a cleared live release after a
+  typed `SHIP`, `v` verifies the record offline, and `w` writes it.
+- **Docket Desktop** is a Tauri v2 shell around the same console. Network calls
+  go through a Rust `docket_api` command rather than webview `fetch`; the bridge
+  accepts HTTPS targets and a loopback API only. It is built on Ubuntu, macOS
+  and Windows in `.github/workflows/desktop.yml`.
+
+```sh
+make tui                 # Go binary at build/docket-tui
+make tui-all             # Linux, macOS arm64/amd64, Windows amd64
+cd desktop && npm install && npm run tauri dev
+```
+
+The TUI embeds `tui/demo.json`; the desktop build copies `docs/app` and the
+shared fonts into `desktop/dist`. Neither client needs a signup, and neither
+writes a token to disk.
+
 ## Demo video
 
 A two-minute walkthrough lives in the [demo-v1 release](https://github.com/LangerSword/docket/releases/download/demo-v1/docket-demo.mp4)
@@ -316,7 +341,7 @@ docket/
   cli.py      audit | gate | ship | release | verify | ledger | report
 demo/         sample shop, seeder, traffic driver, one-command orchestrator
 action/       composite GitHub Action
-tests/        50 engine, audit, release, attestation, ledger and fixture tests
+tests/        52 engine, audit, release, attestation, ledger and fixture tests
 ```
 
 The engine is pure and testable without network: typed errors map to exit codes,

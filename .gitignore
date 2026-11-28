@@ -17,3 +17,10 @@ demo/decision.md
 
 .aws-sam/
 server/__pycache__/
+
+# TUI and desktop build output
+build/
+desktop/node_modules/
+desktop/dist/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
