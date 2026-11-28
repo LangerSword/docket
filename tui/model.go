@@ -66,10 +66,11 @@ type Model struct {
 	pickerIndex  int
 	pickerReturn screen
 
-	busy    bool
-	spinner spinner.Model
-	status  string
-	err     string
+	busy      bool
+	busyFrame int
+	spinner   spinner.Model
+	status    string
+	err       string
 
 	client     *Client
 	live       bool
@@ -188,6 +189,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.busy {
 			return m, nil
 		}
+		m.busyFrame++
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
 		return m, cmd
@@ -750,19 +752,23 @@ func (m Model) View() string {
 		bodyHeight = 6
 	}
 	var body string
-	switch m.screen {
-	case screenHome:
-		body = m.homeView(bodyHeight)
-	case screenConnect:
-		body = m.connectView(bodyHeight)
-	case screenConfirm:
-		body = m.confirmView(bodyHeight)
-	case screenHelp:
-		body = m.helpView(bodyHeight)
-	case screenPicker:
-		body = m.pickerView(bodyHeight)
-	default:
-		body = m.mainView(bodyHeight)
+	if m.busy && m.screen == screenDecision {
+		body = m.loadingView(bodyHeight)
+	} else {
+		switch m.screen {
+		case screenHome:
+			body = m.homeView(bodyHeight)
+		case screenConnect:
+			body = m.connectView(bodyHeight)
+		case screenConfirm:
+			body = m.confirmView(bodyHeight)
+		case screenHelp:
+			body = m.helpView(bodyHeight)
+		case screenPicker:
+			body = m.pickerView(bodyHeight)
+		default:
+			body = m.mainView(bodyHeight)
+		}
 	}
 	parts := []string{header, fitBlock(body, m.width, bodyHeight)}
 	if command != "" {
@@ -770,6 +776,40 @@ func (m Model) View() string {
 	}
 	parts = append(parts, footer)
 	return lipgloss.JoinVertical(lipgloss.Left, parts...)
+}
+
+func (m Model) loadingView(height int) string {
+	width := min(78, max(44, m.width-8))
+	lines := []string{
+		styleAccent.Render(" READING THE RELEASE"),
+		styleMuted.Render(" contact  " + endpoint(m.apiBase)),
+		"",
+	}
+	labels := []string{"contact", "audit checks", "assemble record"}
+	for i, label := range labels {
+		lines = append(lines, styleMuted.Render(" "+label))
+		lines = append(lines, " "+shimmerLine(width-12, m.busyFrame+i*3))
+	}
+	lines = append(lines, "", styleMuted.Render(" "+m.status))
+	panel := stylePanel.Width(max(12, width-4)).Render(strings.Join(lines, "\n"))
+	return lipgloss.Place(max(1, m.width-1), height, lipgloss.Center, lipgloss.Top, panel)
+}
+
+func shimmerLine(width, phase int) string {
+	if width < 8 {
+		width = 8
+	}
+	band := 7
+	start := phase % (width + band)
+	var b strings.Builder
+	for i := 0; i < width; i++ {
+		if i >= start-band && i < start {
+			b.WriteString(styleAccent.Render("▰"))
+		} else {
+			b.WriteString(styleDim.Render("▱"))
+		}
+	}
+	return b.String()
 }
 
 func (m Model) commandView() string {
