@@ -1,0 +1,6 @@
+{
+  "name": "docket-site",
+  "private": true,
+  "type": "module",
+  "description": "Static site and console. The .js files here are browser ES modules."
+}

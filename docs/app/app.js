@@ -1,691 +1,462 @@
-(function () {
-  "use strict";
+import { profiles, draft, vault, runs, records, packShare, unpackShare, exportWorkspace, importWorkspace, ledgerJsonl } from "../assets/store.js";
+import { armLines, intervalLine, parseGuardrail, fmt } from "../assets/ascii.js";
+import { verify as verifyRecord } from "../assets/attest.js";
+import { renderRelease } from "../assets/pixel.js";
 
-  var API = String(window.DOCKET_API || "http://127.0.0.1:8765").replace(/\/+$/, "");
-  var state = {
-    mode: "demo",
-    demo: null,
-    docket: null,
-    record: null,
-    index: 0,
-    live: null,
-    busy: false,
-    demoConfig: "",
-    verifyText: "",
-    recordNote: "",
-    preflightError: "",
-    configTouched: false,
-    flow: "decide",
-    checkTimer: 0,
-    toastTimer: 0
-  };
+const API = String(window.DOCKET_API || "http://127.0.0.1:8765").replace(/\/+$/, "");
+const $ = (id) => document.getElementById(id);
+/* Every value that reaches innerHTML below (experiment labels, reasons, check
+ * details, file names) comes from a remote Flagsmith or a user file, so it is
+ * untrusted. esc() is applied at each interpolation; the only unescaped
+ * fragments are constants in this file. tests/web/console_e2e.py feeds a
+ * script payload through the API and asserts nothing executes. */
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KIND = { winner: "go", losing: "stop", guardrail: "stop", broken: "stop", inconclusive: "warn", collecting: "warn", unreachable: "warn", cleared: "go", blocked: "stop" };
+const kindOf = (s) => KIND[s] || "warn";
+const hostOf = (u) => { try { return new URL(u).host; } catch { return String(u || ""); } };
 
-  var $ = function (id) { return document.getElementById(id); };
-  // Every dynamic string inserted with innerHTML passes through esc().
-  var esc = function (value) {
-    return String(value == null ? "" : value)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  };
-  var pct = function (value, digits) {
-    if (value == null || Number.isNaN(Number(value))) return "n/a";
-    var n = Number(value) * 100;
-    return (n >= 0 ? "+" : "") + n.toFixed(digits == null ? 1 : digits) + "%";
-  };
-  var num = function (value) {
-    if (value == null || Number.isNaN(Number(value))) return "n/a";
-    return Number(value).toLocaleString("en-US");
-  };
-  var stateClass = function (value) {
-    var key = String(value || "unreachable").toLowerCase();
-    return ["winner", "guardrail", "blocked", "broken", "losing", "collecting", "inconclusive", "unreachable", "not_ready"].indexOf(key) >= 0 ? key : "unreachable";
-  };
-  var stateLabel = function (value) {
-    return String(value || "unreachable").replace(/_/g, " ").toUpperCase();
-  };
+const S = {
+  mode: "demo",          // demo | live | saved
+  docket: null,          // the docket on screen
+  demo: null,            // recorded file, loaded once
+  record: null, recordMd: "",
+  busy: false,
+  secrets: { token: "", signingKey: "" },
+  checkedFp: null,       // fingerprint of the connection + file the live check ran on
+  profileId: "",
+  sampleToml: "",
+  wipeArmed: false,
+};
 
-  function setHelp(text, isError) {
-    var el = $("rail-help");
-    if (!el) return;
-    el.textContent = text;
-    el.classList.toggle("error", Boolean(isError));
+/* ---------- small UI helpers ---------- */
+let toastTimer = 0;
+function toast(text, bad = false) {
+  const el = $("toast");
+  el.textContent = text; el.classList.toggle("is-bad", bad); el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, bad ? 6500 : 3800);
+}
+function hint(id, text, bad = false) { const el = $(id); el.textContent = text || ""; el.classList.toggle("is-bad", !!bad); }
+function download(name, text, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+const when = (iso) => { try { return new Date(iso).toLocaleString(); } catch { return iso; } };
+
+function setFlow(step, note) {
+  const order = ["connect", "check", "decide", "ship"];
+  const at = order.indexOf(step);
+  document.querySelectorAll("#flow li[data-step]").forEach((li) => {
+    const i = order.indexOf(li.dataset.step);
+    li.classList.toggle("is-on", i === at);
+    li.classList.toggle("is-done", i < at);
+  });
+  if (note) $("flow-note").textContent = note;
+}
+
+/* ---------- API ---------- */
+async function api(path, body) {
+  const bridge = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
+  let status, data;
+  if (typeof bridge === "function") {
+    const r = await bridge("docket_api", { base: API, path, body });
+    status = (r && r.status) || 0; data = (r && r.body) || {};
+  } else {
+    let res;
+    try {
+      res = await fetch(API + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    } catch {
+      throw Object.assign(new Error("Docket could not reach its API. Check your network and try again."), { status: 0 });
+    }
+    status = res.status; data = await res.json().catch(() => ({}));
   }
-
-  function showToast(text, bad) {
-    var toast = $("toast");
-    if (!toast) return;
-    window.clearTimeout(state.toastTimer);
-    toast.textContent = text;
-    toast.classList.toggle("bad", Boolean(bad));
-    toast.hidden = false;
-    window.requestAnimationFrame(function () { toast.classList.add("is-visible"); });
-    state.toastTimer = window.setTimeout(function () {
-      toast.classList.remove("is-visible");
-      window.setTimeout(function () { toast.hidden = true; }, 260);
-    }, 3600);
+  if (status < 200 || status > 299) {
+    const detail = (data && data.error) || {};
+    throw Object.assign(new Error(detail.message || `Request failed with ${status}`), { status, detail });
   }
+  return data;
+}
+function errorText(e) {
+  const d = e && e.detail;
+  if (d && Array.isArray(d.details) && d.details.length) return `${e.message}: ` + d.details.map((x) => `${x.field ? x.field + " " : ""}${x.message}`).join("; ");
+  if (e && e.status === 429) return "Too many checks in a minute. Wait a moment and run it again.";
+  return (e && e.message) || "Docket could not complete the request.";
+}
 
-  function renderFlow() {
-    var order = ["connect", "check", "decide", "ship"];
-    var step = order.indexOf(state.flow);
-    if (step < 0) step = 0;
-    document.querySelectorAll("#flow li").forEach(function (item, index) {
-      item.classList.toggle("is-done", index < step);
-      item.classList.toggle("is-active", index === step);
-      item.classList.toggle("is-locked", order[index] === "ship" && (state.mode === "demo" || !state.docket || state.docket.state !== "cleared"));
+/* ---------- connection model ---------- */
+const val = (id) => $(id).value.trim();
+const conn = () => ({ base: val("f-base"), environment: val("f-env"), eventsUrl: val("f-events"), name: val("f-name"), config: $("f-config").value, token: S.secrets.token });
+const fingerprint = () => { const c = conn(); return [c.base, c.environment, c.eventsUrl, c.config].join("\u0001"); };
+const caseCount = (toml) => (String(toml).match(/^\s*\[\[experiment\]\]/gm) || []).length;
+function connProblems() {
+  const c = conn(), out = [];
+  if (!/^https?:\/\/[^\s/]+/i.test(c.base)) out.push(["f-base", "Enter the Flagsmith base URL, starting with https://"]);
+  if (!/^[A-Za-z0-9_-]+$/.test(c.environment)) out.push(["f-env", "The environment key uses letters, digits, dash and underscore only."]);
+  if (!c.token) out.push(["f-token", "Add an admin API token. It stays in memory unless you choose to keep it."]);
+  if (!caseCount(c.config)) out.push(["f-config", "The release file has no [[experiment]] cases."]);
+  return out;
+}
+const canShip = () => S.mode === "live" && S.docket && S.docket.state === "cleared" && S.checkedFp === fingerprint();
+
+/* ---------- rendering ---------- */
+function chip(kind, text) { return `<span class="chip is-${kind}"><i></i>${esc(text)}</span>`; }
+
+function evidenceText(c) {
+  const v = c.verdict, L = [];
+  armLines(v.arms || {}).forEach((l) => L.push(esc(l)));
+  const inf = v.inference || {};
+  for (const k of Object.keys(inf)) {
+    const i = inf[k];
+    const lo = Math.min(-0.25, i.ci_low - 0.1), hi = Math.max(0.5, i.ci_high * 1.1);
+    const crosses = i.ci_low <= 0 && i.ci_high >= 0;
+    L.push("");
+    L.push(esc(`${fmt.pad(k, 9)} lift ${fmt.pct(i.lift)}   95% [${fmt.pct(i.ci_low)}, ${fmt.pct(i.ci_high)}]   chance to win ${(i.chance_to_win * 100).toFixed(1)}%`));
+    L.push(`<span class="t-${crosses ? "warn" : "go"}">${esc("          " + intervalLine(i.ci_low, i.ci_high, i.lift, { min: lo, max: hi }))}</span>`);
+    L.push(`<span class="t-dim">${esc(`          ${fmt.pct(lo, 0)}${" ".repeat(34)}${fmt.pct(hi, 0)}   ┊ = no change`)}</span>`);
+  }
+  const g = parseGuardrail(v.reasons);
+  if (g) {
+    const lo = Math.min(-0.25, g.lo - 0.1), hi = Math.max(g.hi * 1.05, g.tol + 0.5);
+    L.push("");
+    L.push(esc(`guardrail ${g.metric}   95% [${fmt.pct(g.lo)}, ${fmt.pct(g.hi)}]   tolerance ${fmt.pct(g.tol)} (┊)`));
+    L.push(`<span class="t-stop">${esc("          " + intervalLine(g.lo, g.hi, (g.lo + g.hi) / 2, { min: lo, max: hi }))}</span>`);
+  }
+  if (typeof v.srm_p === "number") L.push("", `<span class="t-dim">${esc(`sample ratio p = ${v.srm_p.toFixed(4)}   as of ${v.as_of || "n/a"}`)}</span>`);
+  return L.join("\n");
+}
+
+function caseCard(c) {
+  const kind = kindOf(c.state);
+  const checks = [...(c.checks || [])].sort((a, b) => ({ fail: 0, warn: 1, pass: 2 }[a.status] ?? 3) - ({ fail: 0, warn: 1, pass: 2 }[b.status] ?? 3));
+  const reasons = (c.verdict.reasons || []).map((r) => `<li class="${/guardrail|losing|broken/i.test(r) ? "is-stop" : ""}">${esc(r)}</li>`).join("");
+  const rows = checks.map((k) => `<li><span class="st ${esc(k.status)}">${esc(k.status)}</span><span>${esc(k.name)}: ${esc(k.detail)}${k.fix ? `<span class="fix">fix: ${esc(k.fix)}</span>` : ""}</span></li>`).join("");
+  return `<article class="case is-${kind === "go" ? "go" : kind === "stop" ? "stop" : ""}">
+    <header class="case-head"><h3><span class="px">#${esc(c.id)}</span>${esc(c.label)}</h3>${chip(kind, c.state)}</header>
+    <div class="case-body"><ul class="reasons">${reasons}</ul><pre class="ascii" tabindex="0" aria-label="Evidence for ${esc(c.label)}">${evidenceText(c)}</pre><ul class="checks">${rows}</ul></div>
+  </article>`;
+}
+
+function render() {
+  const d = S.docket;
+  const cases = (d && d.cases) || [];
+  const cleared = cases.filter((c) => c.state === "winner").length;
+  const kind = d ? kindOf(d.state) : "warn";
+  $("verdict").className = "verdict is-" + (d ? (d.state === "cleared" ? "cleared" : d.state === "blocked" ? "blocked" : "pending") : "pending");
+  $("verdict-title").textContent = d ? d.release : "No docket";
+  $("verdict-eyebrow").textContent = S.mode === "live" ? `Live check on ${hostOf(conn().base)}` : S.mode === "saved" ? "Saved check from this device" : "Recorded docket, not your instance";
+  $("verdict-line").textContent = d ? `${d.state.toUpperCase()}: ${cleared} of ${cases.length} cases cleared, exit ${d.exit_code}. ${d.state === "cleared" ? "Every case passed its audit and its gate." : d.state === "blocked" ? "One refused case blocks the whole release." : ""}` : "";
+  $("cases").innerHTML = cases.map(caseCard).join("");
+  const chipEl = $("mode-chip");
+  chipEl.className = "chip is-" + (S.mode === "live" ? kind : "warn");
+  $("mode-text").textContent = S.mode === "live" ? "Live" : S.mode === "saved" ? "Saved" : "Recorded";
+
+  const ready = connProblems().length === 0;
+  $("run-btn").textContent = S.busy ? "Checking..." : ready ? "Run check" : "Replay recorded docket";
+  $("run-btn").disabled = S.busy;
+  $("ship-btn").disabled = S.busy || !canShip();
+  let help = "";
+  if (!ready && S.mode === "demo") help = "This is a recorded docket. Fill in the connection and the release file, then run a check on your own Flagsmith.";
+  else if (S.mode === "demo" || S.mode === "saved") help = "Ship is off: only a fresh live check can ship.";
+  else if (d && d.state !== "cleared") help = "Ship is off: the docket is blocked. Fix the refused case and run the check again.";
+  else if (!canShip()) help = "Ship is off: the connection or release file changed since the last check. Run the check again.";
+  else help = "Cleared. Ship asks for a signing key and a typed confirmation.";
+  hint("action-help", help);
+  renderRelease($("line"), cases, d ? d.state : "");
+  $("line").setAttribute("aria-label", d ? `Release ${d.release} is ${d.state}: ${cleared} of ${cases.length} cases cleared.` : "No release loaded.");
+}
+
+/* ---------- history ---------- */
+async function renderHistory() {
+  const [rs, rc] = await Promise.all([runs.list(), records.list()]);
+  $("hist-count").textContent = String(rs.length + rc.length);
+  $("runs-empty").hidden = rs.length > 0; $("recs-empty").hidden = rc.length > 0;
+  $("runs-list").innerHTML = rs.map((r) => `<li><button type="button" data-run="${esc(r.id)}"><span>${esc(r.release)}: ${esc(r.state)} (${r.cleared}/${r.total} cleared)</span><span class="meta">${esc(when(r.at))} on ${esc(r.host)}</span></button></li>`).join("");
+  $("recs-list").innerHTML = rc.map((r) => `<li><button type="button" data-rec="${esc(r.id)}"><span>${esc(r.record.release || "release")}, key ${esc((r.record.signature && r.record.signature.key_id) || "none")}</span><span class="meta">${esc(when(r.at))}</span></button></li>`).join("");
+}
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  for (const t of ["decision", "record", "history"]) {
+    const on = t === name;
+    $("tab-" + t).setAttribute("aria-selected", String(on));
+    $("tab-" + t).tabIndex = on ? 0 : -1;
+    $("view-" + t).hidden = !on;
+  }
+  if (name === "history") renderHistory();
+  if (name === "decision") render();
+}
+
+/* ---------- record view ---------- */
+function showRecord(record, md = "", note = "") {
+  S.record = record; S.recordMd = md;
+  $("record-empty").hidden = true; $("record-body").hidden = false;
+  $("rec-title").textContent = record.release || "release";
+  const n = (record.experiments || []).length;
+  $("rec-line").textContent = `${n} experiment${n === 1 ? "" : "s"}, generated ${when(record.generated_at)}${record.signature ? `, signed with key ${record.signature.key_id}` : ", not signed"}.${note ? " " + note : ""}`;
+  $("rec-text").value = JSON.stringify(record, null, 2);
+  $("rec-md").hidden = !md;
+  $("verify-out").textContent = ""; $("verify-out").className = "verify-out";
+  showTab("record");
+}
+
+async function doVerify(event) {
+  event.preventDefault();
+  const out = $("verify-out");
+  let rec;
+  try { rec = JSON.parse($("rec-text").value); } catch { out.textContent = "The record is not valid JSON."; out.className = "verify-out is-stop"; return; }
+  const key = $("rec-key").value;
+  if (!key) { out.textContent = "Enter the signing key."; out.className = "verify-out is-stop"; return; }
+  const r = await verifyRecord(rec, key);
+  out.textContent = (r.ok ? "VALID: " : "REFUSED: ") + r.message;
+  out.className = "verify-out " + (r.ok ? "is-go" : "is-stop");
+}
+
+/* ---------- connection form ---------- */
+function fillProfileSelect() {
+  const sel = $("f-profile"), list = profiles.list();
+  sel.innerHTML = `<option value="">New connection</option>` + list.map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(hostOf(p.base))})</option>`).join("");
+  sel.value = S.profileId;
+  $("forget-conn").disabled = !S.profileId;
+  $("conn-note").textContent = S.profileId ? "saved" : "not saved";
+}
+function applyProfile(p) {
+  S.profileId = p ? p.id : "";
+  $("f-name").value = p ? p.name : ""; $("f-base").value = p ? p.base : ""; $("f-env").value = p ? p.environment : ""; $("f-events").value = p ? p.eventsUrl : "";
+  S.secrets = { token: "", signingKey: "" }; $("f-token").value = "";
+  $("v-remember").checked = !!(p && vault.has(p.id));
+  hint("v-state", p && vault.has(p.id) ? "Encrypted secrets are saved for this connection. Enter the passphrase to unlock them." : "");
+  fillProfileSelect();
+}
+async function saveConnection(e) {
+  e.preventDefault();
+  hint("conn-error", "");
+  const c = conn();
+  if (!/^https?:\/\/[^\s/]+/i.test(c.base)) { hint("conn-error", "Enter the Flagsmith base URL, starting with https://", true); $("f-base").focus(); return; }
+  if (!/^[A-Za-z0-9_-]+$/.test(c.environment)) { hint("conn-error", "The environment key uses letters, digits, dash and underscore only.", true); $("f-env").focus(); return; }
+  S.secrets.token = $("f-token").value;
+  const p = profiles.save({ id: S.profileId || undefined, name: c.name, base: c.base, environment: c.environment, eventsUrl: c.eventsUrl });
+  S.profileId = p.id;
+  if ($("v-remember").checked) {
+    const pass = $("v-pass").value;
+    if (!S.secrets.token) { hint("conn-error", "Add the token first, then save it with a passphrase.", true); return; }
+    try { await vault.save(p.id, S.secrets, pass); hint("v-state", "Token and signing key encrypted and saved on this device."); $("v-pass").value = ""; }
+    catch (err) { hint("conn-error", err.message, true); return; }
+  } else if (vault.has(p.id)) { vault.remove(p.id); hint("v-state", "Saved secrets removed."); }
+  fillProfileSelect(); render(); setFlow("check", "Connection saved. Run the check when you are ready.");
+  toast("Connection saved on this device.");
+}
+async function unlock() {
+  const id = S.profileId;
+  if (!id || !vault.has(id)) { hint("v-state", "No encrypted secrets are saved for this connection.", true); return; }
+  try {
+    const s = await vault.open(id, $("v-pass").value);
+    S.secrets = { token: s.token || "", signingKey: s.signingKey || "" };
+    $("f-token").value = S.secrets.token; $("v-pass").value = "";
+    hint("v-state", "Unlocked. Token and signing key are in memory for this tab.");
+    render();
+  } catch (err) { hint("v-state", err.message, true); }
+}
+function forget() {
+  if (!S.profileId) return;
+  profiles.remove(S.profileId);
+  S.profileId = ""; applyProfile(null); render();
+  toast("Connection and its saved secrets removed from this device.");
+}
+
+/* ---------- running a check ---------- */
+function openPreflight() {
+  const problems = connProblems();
+  if (problems.length) {
+    $("conn-panel").open = true; $("file-panel").open = true;
+    const [id, msg] = problems[0];
+    hint("conn-error", msg, true); $(id).focus();
+    setFlow("connect", "Complete the connection first.");
+    return;
+  }
+  const c = conn();
+  $("pre-target").textContent = c.base; $("pre-env").textContent = c.environment; $("pre-cases").textContent = String(caseCount(c.config));
+  hint("pre-error", ""); $("preflight").hidden = false; $("pre-run").focus();
+  setFlow("check", "Read-only preflight. Nothing has been sent yet.");
+}
+async function liveCheck() {
+  if (S.busy) return;
+  const c = conn();
+  S.busy = true; hint("pre-error", ""); $("pre-run").disabled = true; render();
+  setFlow("check", "Checking your Flagsmith. This can take up to a minute.");
+  try {
+    const res = await api("/api/v1/release/check", { base: c.base, environment: c.environment, token: c.token, config: c.config, events_url: c.eventsUrl || null });
+    S.docket = res.data; S.mode = "live"; S.checkedFp = fingerprint();
+    const cleared = res.data.cases.filter((x) => x.state === "winner").length;
+    await runs.add({ mode: "live", host: hostOf(c.base), environment: c.environment, release: res.data.release, state: res.data.state, cleared, total: res.data.cases.length, docket: res.data });
+    $("preflight").hidden = true;
+    setFlow("decide", `${res.data.state.toUpperCase()}: ${cleared} of ${res.data.cases.length} cases cleared.`);
+    renderHistory();
+  } catch (err) {
+    hint("pre-error", errorText(err), true); toast(errorText(err), true);
+    setFlow("check", "The check did not complete.");
+  } finally { S.busy = false; $("pre-run").disabled = false; render(); }
+}
+function onRun() {
+  if (S.busy) return;
+  if (connProblems().length === 0) { openPreflight(); return; }
+  if (S.demo) { S.docket = S.demo.release; S.mode = "demo"; S.checkedFp = null; render(); setFlow("connect", "Replayed the recorded docket."); toast("Replayed the recorded docket."); return; }
+  openPreflight();
+}
+
+/* ---------- shipping ---------- */
+function shipOpen() {
+  if (!canShip()) return;
+  const c = conn(), winners = S.docket.cases.filter((x) => x.verdict.winner);
+  $("ship-summary").textContent = `${winners.length} experiment${winners.length === 1 ? "" : "s"} will be completed: ` + winners.map((w) => `${w.label} (${w.verdict.winner} to 100%)`).join(", ") + ".";
+  $("s-check-text").textContent = `I understand this writes the winning variations to 100% on ${hostOf(c.base)} (${c.environment}). Docket does not undo it.`;
+  $("s-key").value = S.secrets.signingKey || ""; $("s-check").checked = false; $("s-type").value = ""; hint("s-error", ""); hint("s-gen-note", "");
+  shipGate(); $("ship-dialog").showModal(); setFlow("ship", "Confirm the release.");
+}
+function shipGate() { $("s-submit").disabled = !($("s-check").checked && $("s-type").value.trim() === "SHIP" && $("s-key").value.length >= 8); }
+function genKey() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  $("s-key").value = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  hint("s-gen-note", "Copy this key now. Docket does not keep it, and you need it to verify the record later."); shipGate();
+}
+async function shipSubmit(e) {
+  e.preventDefault();
+  if ($("s-submit").disabled || !canShip()) return;
+  const c = conn(), key = $("s-key").value;
+  S.busy = true; $("s-submit").disabled = true; hint("s-error", ""); render();
+  try {
+    const res = await api("/api/v1/release/ship", { base: c.base, environment: c.environment, token: c.token, config: c.config, events_url: c.eventsUrl || null, confirm: true, signing_key: key, actor: "console" });
+    S.secrets.signingKey = key; S.busy = false;
+    await records.add(res.data, { release: res.data.release, host: hostOf(c.base) });
+    $("ship-dialog").close();
+    showRecord(res.data, (res.meta && res.meta.markdown) || "", "Written by this ship.");
+    $("rec-key").value = key; $("verify-form").requestSubmit();
+    setFlow("ship", "Released and signed."); toast("Released and signed."); renderHistory();
+  } catch (err) {
+    S.busy = false;
+    if (err.status === 409 && err.detail && err.detail.docket) {
+      S.docket = err.detail.docket; S.checkedFp = null; $("ship-dialog").close(); setFlow("decide", "Ship refused: the docket is not cleared."); toast("Ship refused. The docket is not cleared.", true);
+    } else { hint("s-error", errorText(err), true); $("s-submit").disabled = false; }
+  } finally { render(); }
+}
+
+/* ---------- workspace menu ---------- */
+function menu(open) { $("ws-menu").hidden = !open; $("ws-button").setAttribute("aria-expanded", String(open)); }
+async function workspace(action) {
+  menu(false);
+  try {
+    if (action === "share") {
+      const c = conn();
+      if (!c.base && !c.config) { toast("Nothing to share yet. Fill in the connection and release file.", true); return; }
+      const link = `${location.origin}${location.pathname}#s=${await packShare(c)}`;
+      try { await navigator.clipboard.writeText(link); toast("Share link copied. It carries no token and no signing key."); }
+      catch { $("f-config").focus(); toast("Could not copy automatically. The link is in the address bar.", true); history.replaceState(null, "", link); }
+    } else if (action === "export") {
+      download(`docket-workspace-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await exportWorkspace(), null, 2));
+      toast("Workspace exported. It contains no secrets.");
+    } else if (action === "import") { $("ws-file").click(); }
+    else if (action === "ledger") { download("docket-ledger.jsonl", await ledgerJsonl(), "application/x-ndjson"); toast("Ledger downloaded. `docket ledger verify` reads it."); }
+    else if (action === "wipe") {
+      if (!S.wipeArmed) { S.wipeArmed = true; toast("Choose Erase again within 5 seconds to confirm.", true); setTimeout(() => { S.wipeArmed = false; }, 5000); menu(true); return; }
+      S.wipeArmed = false;
+      profiles.list().forEach((p) => profiles.remove(p.id)); draft.clear(); await runs.clear(); await records.clear();
+      S.secrets = { token: "", signingKey: "" }; applyProfile(null); $("f-config").value = S.sampleToml; S.record = null;
+      $("record-body").hidden = true; $("record-empty").hidden = false; renderHistory(); render(); toast("Everything Docket stored on this device is erased.");
+    }
+  } catch (err) { toast(err.message || "That did not work.", true); }
+}
+
+/* ---------- boot ---------- */
+async function loadDemo() {
+  try {
+    const [demo, toml] = await Promise.all([fetch("demo.json").then((r) => r.json()), fetch("demo.toml").then((r) => r.text())]);
+    S.demo = demo; S.sampleToml = toml;
+    if (!S.docket) { S.docket = demo.release; S.mode = "demo"; }
+    if (!$("f-config").value.trim() && !draft.get()) $("f-config").value = toml; // never over a typed or saved file
+    updateFileNote();
+  } catch { hint("action-help", "The recorded docket could not be loaded.", true); }
+}
+function updateFileNote() { const n = caseCount($("f-config").value); $("file-note").textContent = `${n} case${n === 1 ? "" : "s"}`; }
+let draftTimer = 0;
+
+async function boot() {
+  // tabs
+  const tabs = ["decision", "record", "history"];
+  tabs.forEach((t, i) => {
+    $("tab-" + t).addEventListener("click", () => showTab(t));
+    $("tab-" + t).addEventListener("keydown", (e) => {
+      const to = e.key === "ArrowRight" ? (i + 1) % 3 : e.key === "ArrowLeft" ? (i + 2) % 3 : -1;
+      if (to >= 0) { e.preventDefault(); showTab(tabs[to]); $("tab-" + tabs[to]).focus(); }
     });
-    var note = $("flow-note");
-    if (note) {
-      note.textContent = state.mode === "demo"
-        ? "Recorded file"
-        : state.live ? "Live / " + state.live.base.replace(/^https?:\/\//, "") : "Not connected";
-    }
+  });
+  $("run-btn").addEventListener("click", onRun);
+  $("pre-run").addEventListener("click", liveCheck);
+  $("pre-cancel").addEventListener("click", () => { $("preflight").hidden = true; setFlow("connect", "Cancelled. Nothing was sent."); });
+  $("ship-btn").addEventListener("click", shipOpen);
+  $("ship-form").addEventListener("submit", shipSubmit);
+  ["s-check", "s-type", "s-key"].forEach((id) => $(id).addEventListener("input", shipGate));
+  $("s-gen").addEventListener("click", genKey);
+  $("s-cancel").addEventListener("click", () => { $("ship-dialog").close(); setFlow("decide"); });
+  $("conn-form").addEventListener("submit", saveConnection);
+  $("f-token").addEventListener("input", () => { S.secrets.token = $("f-token").value; render(); });
+  ["f-base", "f-env", "f-events"].forEach((id) => $(id).addEventListener("input", render));
+  $("f-profile").addEventListener("change", () => { applyProfile(profiles.list().find((p) => p.id === $("f-profile").value) || null); S.checkedFp = null; render(); });
+  $("forget-conn").addEventListener("click", forget);
+  $("v-unlock").addEventListener("click", unlock);
+  $("f-config").addEventListener("input", () => { updateFileNote(); render(); clearTimeout(draftTimer); draftTimer = setTimeout(() => draft.set($("f-config").value), 400); });
+  $("file-sample").addEventListener("click", () => { $("f-config").value = S.sampleToml; draft.set(S.sampleToml); updateFileNote(); render(); toast("Sample release file loaded."); });
+  $("file-upload").addEventListener("click", () => $("file-input").click());
+  $("file-input").addEventListener("change", async () => { const f = $("file-input").files[0]; if (!f) return; if (f.size > 120000) { toast("That file is larger than 120 KB.", true); return; } $("f-config").value = await f.text(); draft.set($("f-config").value); updateFileNote(); render(); $("file-input").value = ""; });
+  $("verify-form").addEventListener("submit", doVerify);
+  $("rec-json").addEventListener("click", () => S.record && download(`${S.record.release || "docket"}-record.json`, JSON.stringify(S.record, null, 2)));
+  $("rec-md").addEventListener("click", () => S.recordMd && download(`${(S.record && S.record.release) || "docket"}-record.md`, S.recordMd, "text/markdown"));
+  $("rec-sample").addEventListener("click", async () => {
+    const rec = await fetch("sample-record.json").then((r) => r.json());
+    showRecord(rec, "", "Signed with the published sample key: docket-sample-key.");
+    $("rec-key").value = "docket-sample-key";
+  });
+  $("ws-button").addEventListener("click", (e) => { e.stopPropagation(); menu($("ws-menu").hidden); });
+  document.addEventListener("click", (e) => { if (!$("ws-menu").contains(e.target)) menu(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu(false); });
+  $("ws-menu").addEventListener("click", (e) => { const b = e.target.closest("[data-ws]"); if (b) workspace(b.dataset.ws); });
+  $("ws-file").addEventListener("change", async () => {
+    const f = $("ws-file").files[0]; if (!f) return;
+    try { const r = await importWorkspace(JSON.parse(await f.text())); applyProfile(profiles.active()); renderHistory(); toast(`Imported ${r.profiles} connection${r.profiles === 1 ? "" : "s"} and ${r.rows} history row${r.rows === 1 ? "" : "s"}.`); }
+    catch (err) { toast(err.message || "That file could not be imported.", true); }
+    $("ws-file").value = "";
+  });
+  $("runs-list").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-run]"); if (!b) return;
+    const r = (await runs.list()).find((x) => x.id === b.dataset.run); if (!r) return;
+    S.docket = r.docket; S.mode = "saved"; S.checkedFp = null; showTab("decision"); setFlow("decide", `Saved check from ${when(r.at)}.`);
+  });
+  $("recs-list").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-rec]"); if (!b) return;
+    const r = (await records.list()).find((x) => x.id === b.dataset.rec); if (r) showRecord(r.record, "", `Saved ${when(r.at)}.`);
+  });
+  let rz = 0; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+
+  // restore: a share link wins, then the active profile, then the saved draft
+  let shared = null;
+  if (location.hash.startsWith("#s=")) {
+    try { shared = await unpackShare(location.hash.slice(3)); } catch (err) { toast(err.message, true); }
+    history.replaceState(null, "", location.pathname + location.search);
   }
-
-  function setFlow(step) {
-    state.flow = step;
-    renderFlow();
+  const active = profiles.active();
+  if (shared) {
+    applyProfile(null);
+    $("f-name").value = shared.name; $("f-base").value = shared.base; $("f-env").value = shared.environment; $("f-events").value = shared.eventsUrl; $("f-config").value = shared.config;
+    toast("Loaded a shared release file. Add your own token to run it.");
+  } else {
+    applyProfile(active);
+    const d = draft.get(); if (d) $("f-config").value = d;
   }
+  fillProfileSelect(); updateFileNote();
+  if (matchMedia("(max-width: 960px)").matches && connProblems().length === 0) { $("conn-panel").open = false; $("file-panel").open = false; }
+  await loadDemo();
+  setFlow("connect", S.mode === "demo" ? "Reading the recorded docket. Connect your Flagsmith to run your own." : "");
+  render(); renderHistory();
+}
 
-  function setChecking(active, title, labels) {
-    var layer = $("checking");
-    if (!layer) return;
-    window.clearInterval(state.checkTimer);
-    if (!active) {
-      layer.hidden = true;
-      $("decision").setAttribute("aria-busy", "false");
-      $("decision").classList.remove("is-checking");
-      return;
-    }
-    layer.hidden = false;
-    $("decision").setAttribute("aria-busy", "true");
-    $("decision").classList.add("is-checking");
-    $("checking-title").textContent = title || "Reading the release";
-    var steps = Array.prototype.slice.call(document.querySelectorAll("#checking-steps li"));
-    steps.forEach(function (item, index) {
-      item.textContent = (labels && labels[index]) || item.textContent;
-      item.classList.remove("is-on");
-    });
-    var current = 0;
-    steps[0].classList.add("is-on");
-    state.checkTimer = window.setInterval(function () {
-      current = Math.min(steps.length - 1, current + 1);
-      steps.forEach(function (item, index) { item.classList.toggle("is-on", index <= current); });
-    }, 480);
-  }
-
-  function wait(ms) {
-    return new Promise(function (resolve) { window.setTimeout(resolve, ms); });
-  }
-
-  function errorMessage(error) {
-    if (!error) return "Docket could not complete the request.";
-    if (error.detail && Array.isArray(error.detail.details) && error.detail.details.length) {
-      return error.message + ": " + error.detail.details.map(function (item) {
-        return (item.field ? item.field + " " : "") + item.message;
-      }).join("; ");
-    }
-    return error.message || "Docket could not complete the request.";
-  }
-
-  function renderPreflight() {
-    var preflight = $("preflight");
-    if (!preflight) return;
-    var show = state.mode === "live" && Boolean(state.live) && !state.docket;
-    preflight.hidden = !show;
-    $("decision").classList.toggle("is-preflight", show);
-    if (!show) return;
-    $("preflight-error").textContent = state.preflightError;
-    $("preflight-target").textContent = state.live.base.replace(/^https?:\/\//, "");
-    $("preflight-env").textContent = state.live.environment;
-    var cases = (state.live.config.match(/\[\[experiment\]\]/g) || []).length;
-    $("preflight-cases").textContent = String(cases);
-  }
-
-  function updateConfirm() {
-    var check = $("confirm-check");
-    var input = $("confirm-input");
-    $("confirm-submit").disabled = !(check && check.checked && input && input.value.trim() === "SHIP");
-  }
-
-  function currentCase() {
-    if (!state.docket || !state.docket.cases || !state.docket.cases.length) return null;
-    return state.docket.cases[Math.min(state.index, state.docket.cases.length - 1)];
-  }
-
-  function leaderInfo(verdict) {
-    if (!verdict) return {};
-    var leader = verdict.winner;
-    return (verdict.inference && verdict.inference[leader]) || {};
-  }
-
-  function setModeBadge() {
-    var badge = $("mode-badge");
-    if (!badge) return;
-    badge.textContent = state.mode === "live" ? "Live" : "Demo";
-    badge.classList.toggle("live", state.mode === "live");
-  }
-
-  function renderRail() {
-    var release = state.docket;
-    $("release-name").textContent = release ? release.release : "checkout-nov-2026";
-    $("release-state").textContent = release ? stateLabel(release.state) + " / EXIT " + release.exit_code : "Loading recorded file";
-    $("aggregate-copy").textContent = release
-      ? (release.cases || []).filter(function (c) { return c.state === "winner"; }).length + " of " + (release.cases || []).length + " cases cleared / exit " + release.exit_code
-      : "No docket loaded";
-
-    var list = $("case-list");
-    list.innerHTML = "";
-    if (!release || !release.cases || !release.cases.length) {
-      list.innerHTML = '<p class="side-muted empty-note">No cases returned.</p>';
-    } else {
-      release.cases.forEach(function (item, index) {
-        var button = document.createElement("button");
-        button.type = "button";
-        button.className = "case-row" + (index === state.index ? " is-active" : "");
-        button.setAttribute("aria-current", index === state.index ? "true" : "false");
-        var verdict = item.verdict || {};
-        var inf = leaderInfo(verdict);
-        var note = inf.lift != null
-          ? pct(inf.lift) + " lift / " + (item.checks || []).filter(function (c) { return c.status === "pass"; }).length + " checks pass"
-          : "No inference returned";
-        button.innerHTML =
-          '<span class="num">' + esc(item.id) + '</span>' +
-          '<span class="name">' + esc(item.label) + '</span>' +
-          '<span class="state ' + (item.state === "winner" ? "win" : item.state === "guardrail" ? "refuse" : "") + '">' + esc(stateLabel(item.state)) + '</span>' +
-          '<span class="note">' + esc(note) + '</span>';
-        button.addEventListener("click", function () {
-          var decision = $("decision");
-          decision.classList.add("is-changing");
-          window.setTimeout(function () {
-            state.index = index;
-            renderRail();
-            renderDecision();
-            window.requestAnimationFrame(function () { decision.classList.remove("is-changing"); });
-          }, 150);
-        });
-        list.appendChild(button);
-      });
-    }
-
-    var ship = $("ship-button");
-    ship.disabled = state.busy || state.mode !== "live" || !release || release.state !== "cleared";
-    if (state.mode === "demo") {
-      ship.textContent = "Ship release";
-      ship.title = "The demo is a recorded blocked release. Connect Flagsmith to ship.";
-    } else if (!release) {
-      ship.title = "Run a live check first.";
-    } else if (release.state !== "cleared") {
-      ship.title = "The docket is not cleared.";
-    } else {
-      ship.title = "Ship the cleared release.";
-    }
-    $("run-button").textContent = state.busy ? "Checking..." : state.mode === "demo" ? "Replay recorded check" : (!release ? "Review preflight" : "Run check");
-    $("run-button").disabled = state.busy;
-    $("mode-copy").textContent = state.mode === "demo" ? "Recorded demo" : "Live Flagsmith";
-    $("source-copy").textContent = state.mode === "demo"
-      ? (state.demo && state.demo.source ? state.demo.source : "Recorded against self-hosted Flagsmith.")
-      : (state.live ? state.live.base : "Not connected");
-    setModeBadge();
-  }
-
-  function renderDecision() {
-    var item = currentCase();
-    var verdict = item && item.verdict ? item.verdict : null;
-    var inf = leaderInfo(verdict);
-    var checks = (item && item.checks) || [];
-
-    $("case-kicker").textContent = item ? "Case " + item.id + " / " + item.label : "No case";
-    $("case-name").textContent = item ? item.label : "No docket loaded";
-    var badge = $("case-state");
-    badge.textContent = item ? stateLabel(item.state) : "Unreachable";
-    badge.className = "state-badge " + (item ? stateClass(item.state) : "unreachable");
-
-    $("case-lift").innerHTML = (inf.lift != null ? pct(inf.lift).replace("%", "") : "n/a") + (inf.lift != null ? "<span>%</span>" : "");
-    $("case-lift-label").textContent = item && item.state === "guardrail" ? "primary lift vs control" : "lift vs control";
-
-    var interval = $("interval");
-    var band = interval.querySelector(".interval-band");
-    if (inf.ci_low != null && inf.ci_high != null && inf.lift != null) {
-      var low = Number(inf.ci_low) * 100;
-      var high = Number(inf.ci_high) * 100;
-      var lift = Number(inf.lift) * 100;
-      var lo = Math.min(0, low);
-      var hi = Math.max(0, high);
-      var span = hi - lo || 1;
-      interval.hidden = false;
-      interval.style.setProperty("--start", ((low - lo) / span * 100).toFixed(1) + "%");
-      interval.style.setProperty("--end", ((high - lo) / span * 100).toFixed(1) + "%");
-      interval.style.setProperty("--point", ((lift - lo) / span * 100).toFixed(1) + "%");
-      band.classList.toggle("is-guardrail", item && item.state === "guardrail");
-      $("interval-caption").textContent = "95% interval " + pct(inf.ci_low) + " to " + pct(inf.ci_high) + " / chance " + (inf.chance_to_win == null ? "n/a" : (Number(inf.chance_to_win) * 100).toFixed(1) + "%");
-    } else {
-      interval.hidden = true;
-      $("interval-caption").textContent = "No inference returned.";
-    }
-
-    var reasons = (verdict && verdict.reasons) || [];
-    if (!reasons.length) reasons = ["Flagsmith did not return a decision."];
-    $("case-reasons").innerHTML = reasons.map(function (reason) {
-      return "<p>" + esc(String(reason).replace(/^red:/, "Leading variant red:")) + "</p>";
-    }).join("");
-
-    var arms = (verdict && verdict.arms) || {};
-    var shoppers = Object.keys(arms).reduce(function (total, key) { return total + (arms[key].n || 0); }, 0);
-    var passes = checks.filter(function (c) { return c.status === "pass"; }).length;
-    var blocks = checks.filter(function (c) { return c.status === "block"; }).length;
-    $("case-stats").innerHTML =
-      '<div><span>Chance to win</span><b>' + (inf.chance_to_win == null ? "n/a" : (Number(inf.chance_to_win) * 100).toFixed(1) + "%") + '</b></div>' +
-      '<div><span>Shoppers</span><b>' + (shoppers ? num(shoppers) : "n/a") + '</b></div>' +
-      '<div><span>Audit</span><b>' + passes + ' pass' + (blocks ? " / " + blocks + " block" : "") + '</b></div>' +
-      '<div><span>Exit</span><b>' + (verdict ? verdict.exit_code : 3) + '</b></div>';
-
-    $("checks-summary").textContent = checks.length ? passes + " pass" + (blocks ? " / " + blocks + " block" : "") : "No audit returned";
-    $("check-list").innerHTML = checks.length
-      ? checks.map(function (check) {
-          return '<div class="check-row ' + esc(check.status) + '">' +
-            '<b>' + esc(String(check.status).toUpperCase()) + '</b>' +
-            '<span>' + esc(check.name) + '</span>' +
-            '<em>' + esc(check.detail) + '</em></div>';
-        }).join("")
-      : '<p class="side-muted empty-note">No audit checks in this response.</p>';
-
-    $("raw-json").textContent = JSON.stringify(item || {}, null, 2);
-  }
-
-  function renderRecord() {
-    var block = $("record-block");
-    var record = state.record;
-    if (!record) {
-      block.innerHTML = '<p class="side-strong">No record written</p>' +
-        '<p class="side-muted">Only a cleared docket mutates flags. A refused release leaves no record.</p>';
-      var download = $("download-button");
-      var verify = $("verify-button");
-      if (download) download.disabled = true;
-      if (verify) verify.disabled = true;
-      if ($("verify-result")) $("verify-result").textContent = "";
-      return;
-    }
-    var signature = record.signature || {};
-    var aggregate = record.aggregate || {};
-    block.innerHTML =
-      '<p class="side-strong">' + esc(record.release || "release") + '</p>' +
-      '<dl class="record-mini">' +
-        '<div><span>State</span><b>' + esc(aggregate.state || "unknown") + ' / exit ' + esc(aggregate.exit_code) + '</b></div>' +
-        '<div><span>Key</span><b>' + esc(signature.key_id || "unsigned") + '</b></div>' +
-        '<div><span>Experiments</span><b>' + esc((record.experiments || []).length) + '</b></div>' +
-      '</dl>' +
-      '<p class="side-note">' + esc(state.recordNote || "Signed record.") + '</p>' +
-      '<div class="record-actions">' +
-        '<button class="button button-paper small" id="download-button" type="button">Download JSON</button>' +
-        '<button class="button button-line small" id="verify-button" type="button">Verify</button>' +
-      '</div>' +
-      '<p class="side-note' + (state.verifyText ? " ok" : "") + '" id="verify-result">' + esc(state.verifyText) + '</p>';
-    $("download-button").addEventListener("click", downloadRecord);
-    $("verify-button").addEventListener("click", verifyRecord);
-  }
-
-  function renderAll() {
-    renderRail();
-    renderDecision();
-    renderRecord();
-    renderFlow();
-    renderPreflight();
-  }
-
-  function downloadRecord() {
-    if (!state.record) return;
-    var blob = new Blob([JSON.stringify(state.record, null, 2)], { type: "application/json" });
-    var url = URL.createObjectURL(blob);
-    var anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = "docket-record.json";
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  }
-
-  async function verifyRecord() {
-    var result = $("verify-result");
-    if (!state.record) return;
-    if (state.mode === "demo") {
-      result.textContent = "This demo record was verified by the CLI when it was generated. The demo signing key is not published.";
-      result.className = "side-note";
-      return;
-    }
-    var key = state.live && state.live.signingKey;
-    if (!key) {
-      result.textContent = "Add the signing key in the connection form to verify this record.";
-      result.className = "side-note bad";
-      return;
-    }
-    result.textContent = "Verifying...";
-    result.className = "side-note";
-    try {
-      var response = await api("/api/v1/verify", { record: state.record, signing_key: key });
-      var valid = response.data && response.data.valid;
-      result.textContent = (valid ? "Valid signature. " : "Invalid signature. ") + (response.data && response.data.message || "");
-      result.className = "side-note " + (valid ? "ok" : "bad");
-    } catch (error) {
-      result.textContent = error.message;
-      result.className = "side-note bad";
-    }
-  }
-
-  function api(path, body) {
-    if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
-      return window.__TAURI__.core.invoke("docket_api", { base: API, path: path, body: body }).then(function (result) {
-        var status = result && result.status || 0;
-        var data = result && result.body || {};
-        if (status < 200 || status > 299) {
-          var nativeDetail = data && data.error ? data.error : {};
-          var nativeError = new Error(nativeDetail.message || ("Request failed with " + status));
-          nativeError.status = status;
-          nativeError.detail = nativeDetail;
-          throw nativeError;
-        }
-        return data;
-      });
-    }
-    return fetch(API + path, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body)
-    }).then(async function (response) {
-      var data = await response.json().catch(function () { return {}; });
-      if (!response.ok) {
-        var detail = data && data.error ? data.error : {};
-        var err = new Error(detail.message || ("Request failed with " + response.status));
-        err.status = response.status;
-        err.detail = detail;
-        throw err;
-      }
-      return data;
-    });
-  }
-
-  async function loadDemo() {
-    setChecking(true, "Opening the recorded file", [
-      "Locating the docket",
-      "Loading case evidence",
-      "Restoring the record"
-    ]);
-    try {
-      var response = await fetch("./demo.json", { cache: "no-store" });
-      if (!response.ok) throw new Error("demo snapshot returned " + response.status);
-      state.demo = await response.json();
-      state.docket = state.demo.release;
-      state.record = state.demo.record || null;
-      state.recordNote = "Cleared one-case release, not the blocked release above.";
-      state.mode = "demo";
-      state.index = 0;
-      state.flow = "decide";
-      await wait(650);
-      setChecking(false);
-      renderAll();
-      setHelp("Recorded file loaded. Press replay to inspect the decision.");
-    } catch (error) {
-      setChecking(false);
-      setHelp("Could not load the demo snapshot. " + error.message, true);
-    }
-    try {
-      var config = await fetch("./demo.toml", { cache: "no-store" });
-      if (config.ok) {
-        state.demoConfig = await config.text();
-        if (!state.configTouched && !$("config-input").value) $("config-input").value = state.demoConfig;
-        var base = state.demoConfig.match(/base\s*=\s*"([^"]+)"/);
-        var env = state.demoConfig.match(/environment\s*=\s*"([^"]+)"/);
-        if (base && !$("base-input").value) $("base-input").value = base[1];
-        if (env && !$("environment-input").value) $("environment-input").value = env[1];
-      }
-    } catch (error) {
-      /* the form still works with a pasted config */
-    }
-  }
-
-  function connectOpen() {
-    $("connect-error").textContent = "";
-    if (!$("config-input").value && state.demoConfig) $("config-input").value = state.demoConfig;
-    if (typeof $("connect-dialog").showModal === "function") {
-      $("connect-dialog").showModal();
-    } else {
-      $("connect-dialog").setAttribute("open", "");
-    }
-  }
-
-  function connectClose() {
-    if (typeof $("connect-dialog").close === "function") $("connect-dialog").close();
-    else $("connect-dialog").removeAttribute("open");
-  }
-
-  function connectSubmit(event) {
-    event.preventDefault();
-    var base = $("base-input").value.trim();
-    var environment = $("environment-input").value.trim();
-    var token = $("token-input").value;
-    var config = $("config-input").value;
-    state.configTouched = true;
-    var signingKey = $("signing-input").value;
-    var events = $("events-input").value.trim();
-    if (!base || !environment || !token || !config) {
-      $("connect-error").textContent = "Base URL, environment key, token and release config are required.";
-      return;
-    }
-    if (!/^https?:\/\//i.test(base)) {
-      $("connect-error").textContent = "Base URL must start with https:// or http://.";
-      return;
-    }
-    if (!/\[\[experiment\]\]/.test(config) || !/\bid\s*=\s*\d+/.test(config)) {
-      $("connect-error").textContent = "Release config needs at least one [[experiment]] with an integer id.";
-      return;
-    }
-    state.live = {
-      base: base.replace(/\/+$/, ""),
-      environment: environment,
-      token: token,
-      config: config,
-      signingKey: signingKey,
-      eventsUrl: events || base.replace(/\/+$/, "") + "/api/"
-    };
-    state.mode = "live";
-    state.docket = null;
-    state.record = null;
-    state.verifyText = "";
-    state.recordNote = "";
-    state.preflightError = "";
-    state.flow = "check";
-    renderAll();
-    connectClose();
-    setHelp("Connection saved. Review the read-only preflight, then run the check.");
-    window.setTimeout(function () { var button = $("preflight-run"); if (button) button.focus(); }, 40);
-  }
-
-  async function liveCheck() {
-    if (!state.live) {
-      connectOpen();
-      return;
-    }
-    state.busy = true;
-    state.record = null;
-    state.verifyText = "";
-    state.preflightError = "";
-    if ($("preflight-error")) $("preflight-error").textContent = "";
-    var preflight = $("preflight");
-    if (preflight) preflight.hidden = true;
-    $("decision").classList.remove("is-preflight");
-    setFlow("check");
-    setChecking(true, "Reading the release", [
-      "Contacting Flagsmith",
-      "Auditing every case",
-      "Assembling the docket"
-    ]);
-    setHelp("Reading Flagsmith. No flags are written by a check.");
-    var started = Date.now();
-    try {
-      var response = await api("/api/v1/release/check", {
-        base: state.live.base,
-        environment: state.live.environment,
-        token: state.live.token,
-        config: state.live.config,
-        events_url: state.live.eventsUrl
-      });
-      await wait(Math.max(0, 950 - (Date.now() - started)));
-      state.docket = response.data;
-      state.index = 0;
-      state.busy = false;
-      setChecking(false);
-      setFlow("decide");
-      renderAll();
-      setHelp("Live check complete. " + state.docket.release + " is " + stateLabel(state.docket.state).toLowerCase() + ".");
-      showToast("Docket assembled for " + state.docket.release + ".");
-    } catch (error) {
-      await wait(Math.max(0, 950 - (Date.now() - started)));
-      state.busy = false;
-      setChecking(false);
-      setFlow("connect");
-      state.preflightError = errorMessage(error);
-      renderRail();
-      renderPreflight();
-      setHelp(errorMessage(error), true);
-      showToast(errorMessage(error), true);
-    }
-  }
-
-  function run() {
-    if (state.mode === "live" && !state.docket) {
-      renderPreflight();
-      var preflightButton = $("preflight-run");
-      if (preflightButton) preflightButton.focus();
-      setHelp("Review the read-only preflight before Docket contacts your instance.");
-      return;
-    }
-    if (state.mode === "demo") {
-      state.busy = true;
-      setFlow("check");
-      setChecking(true, "Replaying the recorded file", [
-        "Opening the release",
-        "Replaying the audit",
-        "Restoring the decision"
-      ]);
-      renderRail();
-      setHelp("Replaying the recorded check. No live writes.");
-      window.setTimeout(function () {
-        state.busy = false;
-        state.docket = state.demo.release;
-        state.record = state.demo.record || null;
-        state.index = 0;
-        setChecking(false);
-        setFlow("decide");
-        renderAll();
-        setHelp("Recorded check replayed. This file is blocked and wrote nothing.");
-        showToast("Recorded file restored. The release is still blocked.");
-      }, 1650);
-    } else {
-      liveCheck();
-    }
-  }
-
-  function shipOpen() {
-    if (state.mode !== "live" || !state.docket || state.docket.state !== "cleared") return;
-    $("confirm-input").value = "";
-    $("confirm-check").checked = false;
-    var cases = (state.docket.cases || []).length;
-    var winners = (state.docket.cases || []).filter(function (item) { return item.state === "winner"; }).length;
-    $("confirm-summary").innerHTML = "<b>" + esc(state.docket.release) + "</b><br>" + esc(cases) + " experiment(s) / " + esc(winners) + " winner(s) / writes each winner to 100%.";
-    updateConfirm();
-    $("confirm-error").textContent = "";
-    $("confirm-submit").disabled = true;
-    if (typeof $("confirm-dialog").showModal === "function") $("confirm-dialog").showModal();
-    else $("confirm-dialog").setAttribute("open", "");
-  }
-
-  function confirmClose() {
-    if (typeof $("confirm-dialog").close === "function") $("confirm-dialog").close();
-    else $("confirm-dialog").removeAttribute("open");
-  }
-
-  async function shipSubmit(event) {
-    event.preventDefault();
-    if (!state.live || !state.docket) return;
-    $("confirm-submit").disabled = true;
-    $("confirm-error").textContent = "";
-    if (!$("confirm-check").checked || $("confirm-input").value.trim() !== "SHIP") {
-      $("confirm-error").textContent = "Tick the confirmation and type SHIP.";
-      return;
-    }
-    state.busy = true;
-    setFlow("ship");
-    try {
-      var response = await api("/api/v1/release/ship", {
-        base: state.live.base,
-        environment: state.live.environment,
-        token: state.live.token,
-        config: state.live.config,
-        events_url: state.live.eventsUrl,
-        confirm: true,
-        signing_key: state.live.signingKey,
-        actor: "console"
-      });
-      state.record = response.data;
-      state.recordNote = "Signed record for this release.";
-      state.verifyText = "";
-      state.busy = false;
-      confirmClose();
-      renderAll();
-      setFlow("ship");
-      setHelp("Released and signed. Download the record from the side panel.");
-      showToast("Release signed. Download the record.");
-    } catch (error) {
-      state.busy = false;
-      setFlow("decide");
-      if (error.status === 409 && error.detail && error.detail.docket) {
-        state.docket = error.detail.docket;
-        state.index = 0;
-        renderAll();
-        confirmClose();
-        setHelp("Ship refused: the docket is not cleared.", true);
-        showToast("Ship refused. The docket is not cleared.", true);
-      } else {
-        $("confirm-error").textContent = errorMessage(error);
-        $("confirm-submit").disabled = false;
-      }
-    }
-  }
-
-  function forget() {
-    state.live = null;
-    state.mode = "demo";
-    state.record = state.demo ? state.demo.record : null;
-    state.recordNote = "Cleared one-case release, not the blocked release above.";
-    state.preflightError = "";
-    state.docket = state.demo ? state.demo.release : null;
-    state.index = 0;
-    state.verifyText = "";
-    state.flow = "decide";
-    $("token-input").value = "";
-    $("signing-input").value = "";
-    renderAll();
-    setHelp("Session cleared. Tokens and keys are gone from this tab.");
-  }
-
-  function bind() {
-    $("connect-button").addEventListener("click", connectOpen);
-    $("close-connect").addEventListener("click", connectClose);
-    $("connect-form").addEventListener("submit", connectSubmit);
-    $("demo-button").addEventListener("click", function () { connectClose(); forget(); });
-    $("run-button").addEventListener("click", run);
-    $("ship-button").addEventListener("click", shipOpen);
-    $("forget-button").addEventListener("click", forget);
-    $("close-confirm").addEventListener("click", confirmClose);
-    $("cancel-confirm").addEventListener("click", confirmClose);
-    $("confirm-input").addEventListener("input", updateConfirm);
-    $("confirm-check").addEventListener("change", updateConfirm);
-    $("preflight-run").addEventListener("click", function () { liveCheck(); });
-    $("config-input").addEventListener("input", function () { state.configTouched = true; });
-    $("confirm-form").addEventListener("submit", shipSubmit);
-  }
-
-  bind();
-  loadDemo();
-})();
+boot();

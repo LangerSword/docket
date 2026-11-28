@@ -5,196 +5,197 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Docket console - release decisions</title>
-  <meta name="description" content="Inspect a release docket, run a live release check, ship with confirmation, and download the signed record. No signup.">
+  <meta name="description" content="Check a Flagsmith release docket, read the decision, ship with confirmation and keep a signed record. No account. Your data stays in this browser.">
   <meta name="robots" content="noindex">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' http://127.0.0.1:8765 https://*.execute-api.ap-south-1.amazonaws.com; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' http://127.0.0.1:8765 https://*.execute-api.ap-south-1.amazonaws.com; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="../assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="../assets/fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/tokens.css">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#decision">Skip to the decision</a>
+<a class="skip" href="#stage">Skip to the decision</a>
 
-<header class="app-top">
+<header class="top">
   <a class="brand" href="../">docket<span>.</span></a>
-  <span class="top-sep">/</span>
-  <span class="top-label">Console</span>
-  <span class="mode-badge" id="mode-badge">Demo</span>
-  <div class="top-actions">
-    <button class="top-button" id="connect-button" type="button"><span class="connect-long">Connect Flagsmith</span><span class="connect-short">Connect</span></button>
-    <a class="top-link" href="../docs/">Docs</a>
-    <a class="top-link" href="../">Site <span aria-hidden="true">↗</span></a>
+  <span class="top-sep" aria-hidden="true">/</span>
+  <span class="px top-label">console</span>
+  <span class="chip" id="mode-chip"><i></i><b id="mode-text">Recorded</b></span>
+  <nav class="top-nav" aria-label="Console">
+    <button class="top-btn" id="ws-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="ws-menu">Workspace</button>
+    <a class="top-btn" href="../docs/">Docs</a>
+    <a class="top-btn" href="../">Site</a>
+  </nav>
+  <div class="menu" id="ws-menu" role="menu" hidden>
+    <button role="menuitem" type="button" data-ws="share">Copy share link</button>
+    <button role="menuitem" type="button" data-ws="export">Export workspace file</button>
+    <button role="menuitem" type="button" data-ws="import">Import workspace file</button>
+    <button role="menuitem" type="button" data-ws="ledger">Download ledger (JSONL)</button>
+    <button role="menuitem" type="button" data-ws="wipe" class="is-danger">Erase everything on this device</button>
   </div>
+  <input id="ws-file" type="file" accept="application/json,.json" hidden>
 </header>
 
-<div class="flow" id="flow" aria-label="Release workflow">
-  <ol>
-    <li data-step="connect"><span>01</span><b>Connect</b></li>
-    <li data-step="check"><span>02</span><b>Check</b></li>
-    <li data-step="decide"><span>03</span><b>Decide</b></li>
-    <li data-step="ship"><span>04</span><b>Ship</b></li>
-  </ol>
-  <p id="flow-note">Recorded file</p>
-</div>
+<ol class="flow" id="flow" aria-label="Release flow">
+  <li data-step="connect"><span class="px">01</span> Connect</li>
+  <li data-step="check"><span class="px">02</span> Check</li>
+  <li data-step="decide"><span class="px">03</span> Decide</li>
+  <li data-step="ship"><span class="px">04</span> Ship</li>
+  <li class="flow-note" id="flow-note" aria-live="polite">Reading the recorded docket.</li>
+</ol>
 
 <noscript><p class="noscript">The console needs JavaScript to read Flagsmith and render the docket.</p></noscript>
 
-<main class="app-main" data-slot="console">
-  <aside class="rail" aria-label="Release cases">
-    <div class="rail-head">
-      <p class="micro">Release</p>
-      <h1 id="release-name">checkout-nov-2026</h1>
-      <p class="rail-state" id="release-state">Loading recorded file</p>
-    </div>
-    <div class="case-list" id="case-list" role="list"></div>
-    <div class="rail-note">
-      <p class="micro">Aggregate</p>
-      <p id="aggregate-copy">1 of 2 cases cleared / exit 2</p>
-    </div>
-    <div class="rail-actions">
-      <button class="button button-paper" id="run-button" type="button">Run check</button>
-      <button class="button button-line" id="ship-button" type="button" disabled>Ship release</button>
-    </div>
-    <p class="rail-help" id="rail-help">The demo is a recorded file. Connect your own Flagsmith to run it live.</p>
-  </aside>
-
-  <section class="decision" id="decision" data-slot="decision" aria-live="polite">
-    <div class="decision-head">
-      <div>
-        <p class="micro dark" id="case-kicker">Case 16 / Checkout CTA</p>
-        <h2 id="case-name">Checkout CTA</h2>
-      </div>
-      <span class="state-badge" id="case-state">Winner</span>
-    </div>
-
-    <div class="lift-row">
-      <p class="lift" id="case-lift">+127.2<span>%</span></p>
-      <p class="lift-label" id="case-lift-label">lift vs control</p>
-    </div>
-    <div class="interval" id="interval">
-      <span class="interval-zero" aria-hidden="true"></span>
-      <span class="interval-band" aria-hidden="true"></span>
-      <span class="interval-point" aria-hidden="true"></span>
-    </div>
-    <p class="interval-caption" id="interval-caption">95% interval +71.0% to +183.4%</p>
-
-    <div class="case-reasons" id="case-reasons">
-      <p>red: lift +127.2%, interval clears zero, chance to win 100.0%.</p>
-    </div>
-
-    <div class="case-stats" id="case-stats"></div>
-
-    <div class="case-checks">
-      <div class="checks-head"><p class="micro dark">Audit</p><span id="checks-summary">11 pass</span></div>
-      <div id="check-list"></div>
-    </div>
-
-    <div class="preflight" id="preflight" hidden>
-      <p class="micro dark">Read-only preflight</p>
-      <h2 id="preflight-title">Ready to read Flagsmith.</h2>
-      <p class="preflight-copy" id="preflight-copy">No flags are written by this step. Review the target before Docket contacts it.</p>
-      <p class="preflight-error" id="preflight-error" role="alert"></p>
-      <dl class="preflight-facts">
-        <div><span>Target</span><b id="preflight-target">Not connected</b></div>
-        <div><span>Environment</span><b id="preflight-env">Not set</b></div>
-        <div><span>Cases</span><b id="preflight-cases">0</b></div>
-        <div><span>Mode</span><b>Read only</b></div>
-      </dl>
-      <button class="button button-paper" id="preflight-run" type="button">Run read-only check</button>
-    </div>
-
-    <div class="checking" id="checking" hidden aria-live="polite">
-      <div class="checking-card">
-        <p class="micro dark">Working</p>
-        <p class="checking-title" id="checking-title">Reading the release</p>
-        <div class="checking-track"><i></i></div>
-        <ol class="checking-steps" id="checking-steps">
-          <li>Contacting Flagsmith</li>
-          <li>Auditing every case</li>
-          <li>Assembling the docket</li>
-        </ol>
-      </div>
-    </div>
-
-    <details class="raw">
-      <summary>Raw docket JSON</summary>
-      <pre id="raw-json">{}</pre>
-    </details>
-  </section>
-
-  <aside class="side" aria-label="Evidence and record">
-    <div class="side-block">
-      <p class="micro">Mode</p>
-      <p class="side-strong" id="mode-copy">Recorded demo</p>
-      <p class="side-muted" id="source-copy">27 Nov 2026, 20:41 UTC / self-hosted Flagsmith</p>
-    </div>
-
-    <div class="side-block">
-      <p class="micro">Record</p>
-      <div id="record-block" data-slot="proof">
-        <p class="side-strong">checkout-nov-2026</p>
-        <dl class="record-mini">
-          <div><span>State</span><b>cleared / exit 0</b></div>
-          <div><span>Key</span><b>1db834ae297b</b></div>
-          <div><span>Experiments</span><b>1</b></div>
-        </dl>
-        <div class="record-actions">
-          <button class="button button-paper small" id="download-button" type="button">Download JSON</button>
-          <button class="button button-line small" id="verify-button" type="button">Verify</button>
+<main class="shell">
+  <aside class="rail" aria-label="Connection and release file">
+    <details class="panel" id="conn-panel" open>
+      <summary><span class="px">Connection</span><span class="sum-note" id="conn-note">not saved</span></summary>
+      <form id="conn-form" autocomplete="off" novalidate>
+        <label class="field" for="f-profile">
+          <span>Saved on this device</span>
+          <select id="f-profile"><option value="">New connection</option></select>
+        </label>
+        <label class="field" for="f-name"><span>Name</span><input id="f-name" type="text" maxlength="80" placeholder="staging"></label>
+        <label class="field" for="f-base"><span>Flagsmith base URL</span><input id="f-base" type="url" inputmode="url" maxlength="300" placeholder="https://flagsmith.example.com" spellcheck="false"></label>
+        <label class="field" for="f-env"><span>Environment key</span><input id="f-env" type="text" maxlength="200" spellcheck="false" placeholder="AbCdEf123"></label>
+        <label class="field" for="f-token"><span>Admin API token</span><input id="f-token" type="password" maxlength="2000" spellcheck="false" autocomplete="off" placeholder="held in memory for this tab"></label>
+        <label class="field" for="f-events"><span>Events URL <em>optional</em></span><input id="f-events" type="url" maxlength="300" spellcheck="false" placeholder="https://flagsmith.example.com/api/"></label>
+        <p class="hint" id="conn-error" role="alert"></p>
+        <div class="row">
+          <button class="btn" id="save-conn" type="submit">Save connection</button>
+          <button class="btn is-line" id="forget-conn" type="button" disabled>Forget</button>
         </div>
-        <p class="side-note" id="verify-result"></p>
+      </form>
+
+      <fieldset class="vault" id="vault-box">
+        <legend class="px">Keep the token on this device</legend>
+        <p class="hint">Off by default. If you turn it on, the token and signing key are encrypted with a passphrase you choose (PBKDF2, AES-GCM) before they touch storage. Docket cannot recover the passphrase.</p>
+        <label class="check"><input id="v-remember" type="checkbox"><span>Remember token and signing key</span></label>
+        <label class="field" for="v-pass"><span>Passphrase</span><input id="v-pass" type="password" minlength="8" maxlength="200" autocomplete="off"></label>
+        <div class="row">
+          <button class="btn is-line" id="v-unlock" type="button">Unlock saved secrets</button>
+        </div>
+        <p class="hint" id="v-state" aria-live="polite"></p>
+      </fieldset>
+    </details>
+
+    <details class="panel" id="file-panel" open>
+      <summary><span class="px">Release file</span><span class="sum-note" id="file-note">sample</span></summary>
+      <label class="field" for="f-config"><span>docket.release.toml</span>
+        <textarea id="f-config" rows="14" spellcheck="false" wrap="off"></textarea>
+      </label>
+      <div class="row">
+        <button class="btn is-line" id="file-sample" type="button">Load sample</button>
+        <button class="btn is-line" id="file-upload" type="button">Open file</button>
+        <input id="file-input" type="file" accept=".toml,text/plain" hidden>
       </div>
-    </div>
-
-    <div class="side-block">
-      <p class="micro">Session</p>
-      <p class="side-muted">Tokens and signing keys stay in memory for this tab. Nothing is written to storage.</p>
-      <button class="button button-line small" id="forget-button" type="button">Forget session</button>
-    </div>
-
-    <p class="side-credit">Built for Toggle Wars, Track 03. Demo shoppers are scripted; experiments and mutations are real.</p>
+    </details>
   </aside>
+
+  <section class="stage" id="stage" tabindex="-1" aria-label="Release decision">
+    <div class="line-wrap">
+      <canvas id="line" role="img" aria-label="The release as a conveyor: one crate per case in front of the gate."></canvas>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" id="tab-decision" aria-selected="true" aria-controls="view-decision" type="button">Decision</button>
+      <button role="tab" id="tab-record" aria-selected="false" aria-controls="view-record" type="button" tabindex="-1">Record</button>
+      <button role="tab" id="tab-history" aria-selected="false" aria-controls="view-history" type="button" tabindex="-1">History <span class="count" id="hist-count">0</span></button>
+    </div>
+
+    <section id="view-decision" role="tabpanel" aria-labelledby="tab-decision">
+      <div class="verdict" id="verdict">
+        <div>
+          <p class="px dim" id="verdict-eyebrow">Recorded docket</p>
+          <h1 id="verdict-title">checkout-nov-2026</h1>
+          <p class="verdict-line" id="verdict-line"></p>
+        </div>
+        <div class="verdict-actions">
+          <button class="btn" id="run-btn" type="button">Run check</button>
+          <button class="btn is-stop" id="ship-btn" type="button" disabled>Ship release</button>
+        </div>
+      </div>
+      <p class="hint" id="action-help"></p>
+
+      <section class="preflight" id="preflight" hidden aria-labelledby="pre-title">
+        <h2 class="px" id="pre-title">Before Docket contacts your instance</h2>
+        <dl>
+          <div><dt>Target</dt><dd id="pre-target"></dd></div>
+          <div><dt>Environment</dt><dd id="pre-env"></dd></div>
+          <div><dt>Cases in file</dt><dd id="pre-cases"></dd></div>
+        </dl>
+        <p>The check is read-only. Docket reads experiments, metrics and results. It does not change a flag. Your token travels to the Docket API in this one request and is not stored there.</p>
+        <p class="hint" id="pre-error" role="alert"></p>
+        <div class="row">
+          <button class="btn" id="pre-run" type="button">Run read-only check</button>
+          <button class="btn is-line" id="pre-cancel" type="button">Cancel</button>
+        </div>
+      </section>
+
+      <div id="cases" class="cases" aria-live="polite"></div>
+    </section>
+
+    <section id="view-record" role="tabpanel" aria-labelledby="tab-record" hidden>
+      <div id="record-empty" class="empty">
+        <p class="px">No signed record yet</p>
+        <p>Ship a cleared release and Docket writes one signed record: every interval, every flag mutation, one HMAC. You can also open the recorded sample and verify it with the sample key.</p>
+        <button class="btn is-line" id="rec-sample" type="button">Open the sample record</button>
+      </div>
+      <div id="record-body" hidden>
+        <div class="verdict">
+          <div>
+            <p class="px dim" id="rec-eyebrow">Signed record</p>
+            <h2 id="rec-title"></h2>
+            <p class="verdict-line" id="rec-line"></p>
+          </div>
+          <div class="verdict-actions">
+            <button class="btn is-line" id="rec-json" type="button">Download JSON</button>
+            <button class="btn is-line" id="rec-md" type="button">Download Markdown</button>
+          </div>
+        </div>
+        <form class="verify" id="verify-form" autocomplete="off">
+          <label class="field" for="rec-key"><span>Signing key</span><input id="rec-key" type="password" maxlength="2000" autocomplete="off" spellcheck="false"></label>
+          <button class="btn" type="submit">Verify here</button>
+          <p class="verify-out" id="verify-out" role="status" aria-live="polite"></p>
+        </form>
+        <p class="hint">Verification runs in this tab with WebCrypto. The key is not sent anywhere. Edit the record below and verify again to watch it fail.</p>
+        <label class="field" for="rec-text"><span>Record</span><textarea id="rec-text" rows="16" spellcheck="false" wrap="off"></textarea></label>
+      </div>
+    </section>
+
+    <section id="view-history" role="tabpanel" aria-labelledby="tab-history" hidden>
+      <div class="history-grid">
+        <div>
+          <h2 class="px">Checks</h2>
+          <ul class="list" id="runs-list"></ul>
+          <p class="empty-note" id="runs-empty">No checks yet. A live check is saved here with its full result.</p>
+        </div>
+        <div>
+          <h2 class="px">Signed records</h2>
+          <ul class="list" id="recs-list"></ul>
+          <p class="empty-note" id="recs-empty">No signed records yet.</p>
+        </div>
+      </div>
+      <p class="hint">History lives in this browser only. Use Workspace, then Export, to carry it to another machine. The export never contains tokens or signing keys.</p>
+    </section>
+  </section>
 </main>
 
-<dialog class="dialog" id="connect-dialog" aria-labelledby="connect-title">
-  <form method="dialog" class="dialog-form" id="connect-form">
-    <div class="dialog-head">
-      <div><p class="micro dark">Live connection</p><h2 id="connect-title">Connect your Flagsmith.</h2></div>
-      <button class="icon-button" type="button" id="close-connect" aria-label="Close">×</button>
-    </div>
-    <p class="dialog-lede">No account. Base URL, environment key and admin token are required. The token is sent to the Docket API for the request and is never stored. Use a dedicated token you can revoke.</p>
-    <div class="field-grid">
-      <label>Flagsmith base URL <span>required</span><input id="base-input" name="base" type="url" autocomplete="off" spellcheck="false" placeholder="https://flagsmith.example.com" required></label>
-      <label>Environment key <span>required</span><input id="environment-input" name="environment" type="text" autocomplete="off" spellcheck="false" placeholder="Environment SDK key" required></label>
-      <label>Admin API token <span>required</span><input id="token-input" name="token" type="password" autocomplete="new-password" spellcheck="false" placeholder="Token" required></label>
-      <label>Events URL <span>(optional)</span><input id="events-input" type="url" autocomplete="off" spellcheck="false" placeholder="https://your-host/api/"></label>
-      <label>Signing key <span>for ship, never stored</span><input id="signing-input" name="signing_key" type="password" autocomplete="new-password" spellcheck="false" placeholder="Optional until you ship"></label>
-    </div>
-    <label class="config-label">Release config <span>authoritative TOML</span><textarea id="config-input" name="config" rows="12" spellcheck="false" required></textarea></label>
-    <p class="dialog-error" id="connect-error" role="alert"></p>
-    <div class="dialog-actions">
-      <button class="button button-line" type="button" id="demo-button">Use demo instead</button>
-      <button class="button button-paper" type="submit" id="connect-submit">Connect and check</button>
-    </div>
-  </form>
-</dialog>
-
-<dialog class="dialog dialog-small" id="confirm-dialog" aria-labelledby="confirm-title">
-  <form method="dialog" class="dialog-form" id="confirm-form">
-    <div class="dialog-head">
-      <div><p class="micro dark">Irreversible flag change</p><h2 id="confirm-title">Ship this release?</h2></div>
-      <button class="icon-button" type="button" id="close-confirm" aria-label="Close">×</button>
-    </div>
-    <p class="dialog-lede">Docket will complete every experiment in the docket and write each winner to 100%.</p>
-    <div class="confirm-summary" id="confirm-summary"></div>
-    <label class="confirm-check"><input id="confirm-check" type="checkbox"> I understand this writes flags to the release.</label>
-    <label>Confirmation<input id="confirm-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type SHIP"></label>
-    <p class="dialog-error" id="confirm-error" role="alert"></p>
-    <div class="dialog-actions">
-      <button class="button button-line" type="button" id="cancel-confirm">Cancel</button>
-      <button class="button button-red" type="submit" id="confirm-submit" disabled>Ship and sign</button>
+<dialog id="ship-dialog" aria-labelledby="ship-title">
+  <form id="ship-form" method="dialog" autocomplete="off">
+    <h2 class="px" id="ship-title">Ship this release</h2>
+    <p id="ship-summary"></p>
+    <label class="field" for="s-key"><span>Signing key</span>
+      <span class="inline"><input id="s-key" type="password" maxlength="2000" spellcheck="false" autocomplete="off"><button class="btn is-line" id="s-gen" type="button">Generate</button></span>
+    </label>
+    <p class="hint" id="s-gen-note"></p>
+    <label class="check"><input id="s-check" type="checkbox"><span id="s-check-text"></span></label>
+    <label class="field" for="s-type"><span>Type SHIP to confirm</span><input id="s-type" type="text" maxlength="8" spellcheck="false" autocapitalize="characters"></label>
+    <p class="hint" id="s-error" role="alert"></p>
+    <div class="row">
+      <button class="btn is-stop" id="s-submit" type="submit" disabled>Ship and sign</button>
+      <button class="btn is-line" id="s-cancel" type="button">Cancel</button>
     </div>
   </form>
 </dialog>
@@ -202,6 +203,6 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="config.js"></script>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

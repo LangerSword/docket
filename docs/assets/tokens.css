@@ -1,0 +1,125 @@
+/* Docket design tokens. Shared by the landing page, the console and the docs.
+   Every colour has one job:
+     --stop  refused, blocked, failed
+     --go    cleared, passed
+     --warn  guardrail, inconclusive, warning
+     --ink   everything else
+   If a colour cannot be named by what it means, it does not belong here. */
+
+@font-face { font-family: "Anton"; src: url("fonts/anton.woff2") format("woff2"); font-display: swap; font-weight: 400; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin.woff2") format("woff2"); font-display: swap; font-weight: 100 800; }
+@font-face { font-family: "Newsreader"; src: url("fonts/newsreader-italic.woff2") format("woff2"); font-display: swap; font-style: italic; font-weight: 200 800; }
+@font-face { font-family: "Silkscreen"; src: url("fonts/silkscreen-400.woff2") format("woff2"); font-display: swap; font-weight: 400; }
+@font-face { font-family: "Silkscreen"; src: url("fonts/silkscreen-700.woff2") format("woff2"); font-display: swap; font-weight: 700; }
+
+:root {
+  color-scheme: dark;
+
+  --field: #0c1511;
+  --raise: #121e18;
+  --raise-2: #182a21;
+  --line: #2b4034;
+  --line-strong: #46614f;
+
+  --ink: #ece4cf;
+  --ink-dim: #b4ae96;
+  --ink-faint: #8f9a8a;
+
+  --stop: #ff6347;
+  --go: #8be0a0;
+  --warn: #e8b455;
+
+  --font-display: "Anton", "Arial Narrow", Impact, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-voice: "Newsreader", Georgia, serif;
+  --font-pixel: "Silkscreen", "JetBrains Mono", monospace;
+
+  --step--2: clamp(0.64rem, 0.62rem + 0.1vw, 0.7rem);
+  --step--1: clamp(0.74rem, 0.72rem + 0.12vw, 0.8rem);
+  --step-0: clamp(0.9rem, 0.88rem + 0.15vw, 0.98rem);
+  --step-1: clamp(1.05rem, 1rem + 0.3vw, 1.25rem);
+  --step-2: clamp(1.4rem, 1.2rem + 0.9vw, 1.9rem);
+
+  --gutter: clamp(16px, 3.4vw, 56px);
+  --max: 1360px;
+  --nav-h: 56px;
+  --radius: 0;
+  --hard: 4px 4px 0 0 rgba(0, 0, 0, 0.55);
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-stamp: cubic-bezier(0.7, 0, 0.84, 0);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--nav-h) + 16px); background: var(--field); }
+body {
+  margin: 0;
+  background: var(--field);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--step-0);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+img, canvas, svg { display: block; max-width: 100%; }
+a { color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
+::selection { background: var(--ink); color: var(--field); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+.skip {
+  position: absolute; left: var(--gutter); top: -60px; z-index: 100;
+  background: var(--ink); color: var(--field); padding: 10px 14px; text-decoration: none;
+  font-family: var(--font-pixel); font-size: var(--step--1); text-transform: uppercase;
+}
+.skip:focus { top: 10px; }
+
+/* Pixel micro-label: the typographic twin of the sprites. */
+.px {
+  font-family: var(--font-pixel);
+  font-size: var(--step--1);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+.px-b { font-weight: 700; }
+
+/* Boxed mono chip, as a status stamp. */
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid var(--line-strong);
+  padding: 5px 10px;
+  font-family: var(--font-pixel); font-size: var(--step--1); letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink-dim); background: transparent; white-space: nowrap;
+}
+.chip i { width: 8px; height: 8px; background: var(--ink-faint); flex: none; }
+.chip.is-stop { color: var(--stop); border-color: var(--stop); }
+.chip.is-stop i { background: var(--stop); }
+.chip.is-go { color: var(--go); border-color: var(--go); }
+.chip.is-go i { background: var(--go); }
+.chip.is-warn { color: var(--warn); border-color: var(--warn); }
+.chip.is-warn i { background: var(--warn); }
+
+/* Controls. A button is a thing you press: it has a hard offset and it sinks. */
+.btn {
+  appearance: none; cursor: pointer; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 44px; padding: 0 20px;
+  border: 1px solid var(--ink); background: var(--ink); color: var(--field);
+  font-family: var(--font-pixel); font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; font-weight: 700;
+  box-shadow: 4px 4px 0 0 rgba(236, 228, 207, 0.22);
+  transition: transform 90ms var(--ease), box-shadow 90ms var(--ease), background 120ms, color 120ms;
+}
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 0 rgba(236, 228, 207, 0.3); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 0 rgba(236, 228, 207, 0.3); }
+.btn.is-line { background: transparent; color: var(--ink); box-shadow: none; }
+.btn.is-line:hover { background: var(--raise-2); transform: none; box-shadow: none; }
+.btn.is-line:active { transform: translate(0, 2px); }
+.btn.is-stop { background: var(--stop); border-color: var(--stop); color: var(--field); box-shadow: 4px 4px 0 0 rgba(255, 99, 71, 0.25); }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}

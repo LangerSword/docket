@@ -13,11 +13,11 @@ fs.mkdirSync(dist, { recursive: true });
 fs.cpSync(source, dist, { recursive: true });
 fs.cpSync(assets, path.join(dist, "assets"), { recursive: true });
 
-for (const file of ["index.html", "app.css"]) {
+for (const file of ["index.html", "app.css", "app.js"]) {
   const target = path.join(dist, file);
   const text = fs.readFileSync(target, "utf8")
-    .replaceAll("../assets/", "assets/")
-    .replaceAll("../assets", "assets");
+    .replaceAll("../assets/", "./assets/")
+    .replaceAll("../assets", "./assets");
   fs.writeFileSync(target, text);
 }
 
