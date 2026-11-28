@@ -33,6 +33,9 @@ func (m Model) executeCommand() (tea.Model, tea.Cmd) {
 		if m.screen == screenHome {
 			return m.openHomeSelection()
 		}
+		if !m.live {
+			return m.openDemoCheck()
+		}
 		return m.startCheck()
 	}
 	parts := strings.Fields(input)

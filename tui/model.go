@@ -274,11 +274,10 @@ func (m Model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	}
 	if m.screen == screenHome || m.screen == screenDecision {
+		m.command.Focus()
 		if msg.Type == tea.KeyEnter || key == "enter" || key == "ctrl+m" || key == "ctrl+j" {
 			return m.executeCommand()
 		}
-	}
-	if (m.screen == screenHome || m.screen == screenDecision) && m.command.Focused() {
 		if key == "esc" {
 			m.command.SetValue("")
 			m.err = ""
