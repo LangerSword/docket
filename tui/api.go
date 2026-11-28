@@ -29,6 +29,7 @@ func newClient(base string) *Client {
 }
 
 type Target struct {
+	API         string `json:"-"`
 	Base        string `json:"base"`
 	Environment string `json:"environment"`
 	Token       string `json:"token"`

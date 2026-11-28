@@ -103,26 +103,31 @@ The console uses the stateless API in `server/`, deployed with the SAM template 
 
 Two native clients share the same release engine and the same API:
 
-- **`docket-tui`** is a Go + Charm Bubble Tea terminal room. It opens on an
-  embedded blocked docket, then `c` connects a live Flagsmith. The wide view is
-  a three-column docket: case rail, paper decision file, signed-record ledger.
-  Below 112 columns the ledger folds away; below 82 the case rail becomes a
-  one-line selector. `r` checks, `s` ships only a cleared live release after a
-  typed `SHIP`, `v` verifies the record offline, and `w` writes it.
+- **`docket-tui`** is a Go + Charm Bubble Tea release room. It opens on a
+  profile screen with the recorded demo, not a dense dashboard. `n` walks a
+  three-step connection flow, `d` opens the demo, `t` cycles paper, ink and
+  high-contrast themes, and `a` expands the audit only when you ask for it.
+  Saved profiles live in `~/.config/docket/config.json`; tokens and signing
+  keys are never written there. The wide decision view is a case rail, a paper
+  docket and a signed-record ledger; narrow views replace the rail with a case
+  selector.
 - **Docket Desktop** is a Tauri v2 shell around the same console. Network calls
   go through a Rust `docket_api` command rather than webview `fetch`; the bridge
   accepts HTTPS targets and a loopback API only. It is built on Ubuntu, macOS
   and Windows in `.github/workflows/desktop.yml`.
 
 ```sh
-make tui                 # Go binary at build/docket-tui
-make tui-all             # Linux, macOS arm64/amd64, Windows amd64
-cd desktop && npm install && npm run tauri dev
+make tui-install          # installs ~/.local/bin/docket-tui
+docket                    # opens the TUI
+docket audit              # any argument goes to the Python CLI
+docket app                # opens the desktop app
+
+make desktop              # build the desktop binary
+make desktop-install      # installs the binary, icon and .desktop entry
 ```
 
 The TUI embeds `tui/demo.json`; the desktop build copies `docs/app` and the
-shared fonts into `desktop/dist`. Neither client needs a signup, and neither
-writes a token to disk.
+shared fonts into `desktop/dist`. Neither client needs a signup.
 
 ## Demo video
 

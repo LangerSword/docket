@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -18,7 +19,8 @@ import (
 type screen int
 
 const (
-	screenMain screen = iota
+	screenHome screen = iota
+	screenDecision
 	screenConnect
 	screenConfirm
 	screenHelp
@@ -52,6 +54,14 @@ type Model struct {
 	record *Record
 	index  int
 
+	config      UserConfig
+	theme       string
+	auditOpen   bool
+	connectStep int
+	homeIndex   int
+	profileName string
+	helpReturn  screen
+
 	busy    bool
 	spinner spinner.Model
 	status  string
@@ -84,6 +94,8 @@ func NewModel(demo DemoFile, apiBase, configPath string) Model {
 		configPath = "demo/docket.release.toml"
 	}
 
+	cfg := loadUserConfig()
+	applyTheme(cfg.Theme)
 	form := newConnectForm(apiBase, configPath)
 	ship := textinput.New()
 	ship.Placeholder = "SHIP"
@@ -96,23 +108,26 @@ func NewModel(demo DemoFile, apiBase, configPath string) Model {
 	spin.Style = lipgloss.NewStyle().Foreground(colPale)
 
 	model := Model{
-		screen:     screenMain,
-		demo:       demo,
-		docket:     demo.Release,
-		record:     demo.Record,
-		spinner:    spin,
-		client:     newClient(apiBase),
-		apiBase:    apiBase,
-		configPath: configPath,
-		form:       form,
-		shipInput:  ship,
-		status:     "Demo docket loaded. Press c to connect a Flagsmith.",
+		screen:      screenHome,
+		demo:        demo,
+		docket:      demo.Release,
+		record:      demo.Record,
+		spinner:     spin,
+		client:      newClient(apiBase),
+		apiBase:     apiBase,
+		configPath:  configPath,
+		form:        form,
+		shipInput:   ship,
+		config:      cfg,
+		theme:       cfg.Theme,
+		profileName: "local",
+		status:      "Choose the demo or connect a live Flagsmith.",
 	}
 	return model
 }
 
 func newConnectForm(apiBase, configPath string) []textinput.Model {
-	fields := make([]textinput.Model, 6)
+	fields := make([]textinput.Model, 7)
 	for i := range fields {
 		fields[i] = textinput.New()
 		fields[i].CharLimit = 512
@@ -136,6 +151,8 @@ func newConnectForm(apiBase, configPath string) []textinput.Model {
 	fields[5].Placeholder = "record signing key (kept in memory)"
 	fields[5].SetValue(os.Getenv("DOCKET_SIGNING_KEY"))
 	fields[5].EchoMode = textinput.EchoPassword
+	fields[6].Placeholder = "profile name"
+	fields[6].SetValue("local")
 	return fields
 }
 
@@ -150,6 +167,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case tea.KeyMsg:
 		return m.updateKey(msg)
+	case tea.MouseMsg:
+		return m.updateMouse(msg)
 	case spinner.TickMsg:
 		if !m.busy {
 			return m, nil
@@ -163,8 +182,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.record = m.demo.Record
 		m.live = false
 		m.index = 0
+		m.auditOpen = false
+		m.screen = screenDecision
 		m.err = ""
-		m.status = "Demo docket reloaded. Read only."
+		m.status = "Demo docket. Read only; nothing can be written."
 		return m, nil
 	case checkDoneMsg:
 		m.busy = false
@@ -178,6 +199,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.record = nil
 		m.live = true
 		m.index = 0
+		m.auditOpen = false
+		m.screen = screenDecision
 		m.err = ""
 		m.status = fmt.Sprintf("Live check complete. %s is %s.", msg.docket.Release, strings.ToLower(msg.docket.State))
 		return m, nil
@@ -210,138 +233,319 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	key := msg.String()
-	if key == "ctrl+c" {
-		return m, tea.Quit
-	}
-
-	switch m.screen {
-	case screenConnect:
-		switch key {
-		case "esc":
-			m.screen = screenMain
-			m.status = "Live check cancelled."
-			return m, nil
-		case "tab":
-			m.form[m.formFocus].Blur()
-			m.formFocus = (m.formFocus + 1) % len(m.form)
-			m.form[m.formFocus].Focus()
-			return m, nil
-		case "shift+tab":
-			m.form[m.formFocus].Blur()
-			m.formFocus = (m.formFocus - 1 + len(m.form)) % len(m.form)
-			m.form[m.formFocus].Focus()
-			return m, nil
-		case "enter":
-			return m.submitConnect()
-		default:
-			var cmd tea.Cmd
-			m.form[m.formFocus], cmd = m.form[m.formFocus].Update(msg)
-			return m, cmd
-		}
-	case screenConfirm:
-		switch key {
-		case "esc":
-			m.screen = screenMain
-			m.shipInput.Blur()
-			m.shipInput.SetValue("")
-			m.status = "Ship cancelled."
-			return m, nil
-		case "enter":
-			if strings.TrimSpace(m.shipInput.Value()) != "SHIP" {
-				m.err = "Type SHIP exactly before pressing enter."
-				return m, nil
-			}
-			return m.submitShip()
-		default:
-			var cmd tea.Cmd
-			m.shipInput, cmd = m.shipInput.Update(msg)
-			return m, cmd
-		}
-	case screenHelp:
-		if key == "esc" || key == "?" {
-			m.screen = screenMain
-		}
+func (m Model) updateMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
+	if msg.Button != tea.MouseButtonWheelUp && msg.Button != tea.MouseButtonWheelDown {
 		return m, nil
-	default:
-		if m.busy {
-			if key == "q" {
-				return m, tea.Quit
-			}
-			return m, nil
+	}
+	delta := 1
+	if msg.Button == tea.MouseButtonWheelUp {
+		delta = -1
+	}
+	switch m.screen {
+	case screenHome:
+		entries := m.homeEntries()
+		if len(entries) > 0 {
+			m.homeIndex = (m.homeIndex + delta + len(entries)) % len(entries)
 		}
-		switch key {
-		case "q":
-			return m, tea.Quit
-		case "?":
-			m.screen = screenHelp
-		case "c":
-			m.screen = screenConnect
-			m.formFocus = 0
-			m.err = ""
-			for i := range m.form {
-				m.form[i].Blur()
-			}
-			m.form[0].Focus()
-			m.status = "Enter a read-only target. The token stays in this process."
-		case "j", "down", "right":
-			if len(m.docket.Cases) > 0 {
-				m.index = (m.index + 1) % len(m.docket.Cases)
-			}
-		case "k", "up", "left":
-			if len(m.docket.Cases) > 0 {
-				m.index = (m.index - 1 + len(m.docket.Cases)) % len(m.docket.Cases)
-			}
-		case "r":
-			if m.live {
-				return m.startCheck()
-			}
-			m.busy = true
-			m.err = ""
-			m.status = "Reading the recorded docket..."
-			return m, tea.Batch(m.spinner.Tick, tea.Tick(650*time.Millisecond, func(time.Time) tea.Msg {
-				return demoDoneMsg{}
-			}))
-		case "s":
-			return m.startShip()
-		case "v":
-			return m.startVerify()
-		case "w":
-			return m.writeRecord()
+	case screenDecision:
+		if len(m.docket.Cases) > 0 {
+			m.index = (m.index + delta + len(m.docket.Cases)) % len(m.docket.Cases)
 		}
 	}
 	return m, nil
 }
 
+func (m Model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	key := msg.String()
+	if key == "ctrl+c" {
+		return m, tea.Quit
+	}
+	switch m.screen {
+	case screenHome:
+		return m.updateHomeKey(key)
+	case screenDecision:
+		return m.updateDecisionKey(key)
+	case screenConnect:
+		return m.updateConnectKey(msg, key)
+	case screenConfirm:
+		return m.updateConfirmKey(msg, key)
+	case screenHelp:
+		if key == "esc" || key == "?" {
+			m.screen = m.helpReturn
+		}
+		return m, nil
+	}
+	return m, nil
+}
+
+func (m Model) updateHomeKey(key string) (tea.Model, tea.Cmd) {
+	entries := m.homeEntries()
+	switch key {
+	case "q":
+		return m, tea.Quit
+	case "j", "down":
+		if len(entries) > 0 {
+			m.homeIndex = (m.homeIndex + 1) % len(entries)
+		}
+	case "k", "up":
+		if len(entries) > 0 {
+			m.homeIndex = (m.homeIndex - 1 + len(entries)) % len(entries)
+		}
+	case "enter":
+		return m.openHomeSelection()
+	case "d":
+		for i, entry := range entries {
+			if entry.Kind == homeDemo {
+				m.homeIndex = i
+				return m.openHomeSelection()
+			}
+		}
+	case "n":
+		for i, entry := range entries {
+			if entry.Kind == homeNew {
+				m.homeIndex = i
+				return m.openHomeSelection()
+			}
+		}
+	case "t":
+		return m.cycleTheme()
+	case "?":
+		m.helpReturn = screenHome
+		m.screen = screenHelp
+	}
+	return m, nil
+}
+
+func (m Model) updateDecisionKey(key string) (tea.Model, tea.Cmd) {
+	if m.busy {
+		if key == "q" {
+			return m, tea.Quit
+		}
+		return m, nil
+	}
+	switch key {
+	case "q":
+		return m, tea.Quit
+	case "b", "esc":
+		m.screen = screenHome
+		m.err = ""
+	case "?":
+		m.helpReturn = screenDecision
+		m.screen = screenHelp
+	case "c":
+		m.screen = screenConnect
+		m.connectStep = 0
+		m.err = ""
+		m.focusConnectStep()
+		m.status = "Connect a target. The token stays in this process."
+	case "j", "down", "right":
+		if len(m.docket.Cases) > 0 {
+			m.index = (m.index + 1) % len(m.docket.Cases)
+		}
+	case "k", "up", "left":
+		if len(m.docket.Cases) > 0 {
+			m.index = (m.index - 1 + len(m.docket.Cases)) % len(m.docket.Cases)
+		}
+	case "a":
+		m.auditOpen = !m.auditOpen
+		if m.auditOpen {
+			m.status = "Audit expanded. Press a to fold it away."
+		} else {
+			m.status = "Audit folded. Press a to inspect every check."
+		}
+	case "r":
+		if m.live {
+			return m.startCheck()
+		}
+		m.busy = true
+		m.err = ""
+		m.status = "Reading the recorded docket..."
+		return m, tea.Batch(m.spinner.Tick, tea.Tick(650*time.Millisecond, func(time.Time) tea.Msg {
+			return demoDoneMsg{}
+		}))
+	case "s":
+		return m.startShip()
+	case "v":
+		return m.startVerify()
+	case "w":
+		return m.writeRecord()
+	case "t":
+		return m.cycleTheme()
+	}
+	return m, nil
+}
+
+func (m Model) updateConnectKey(msg tea.KeyMsg, key string) (tea.Model, tea.Cmd) {
+	if msg.Type == tea.KeyEnter {
+		return m.nextConnectStep()
+	}
+	switch key {
+	case "esc":
+		if m.connectStep > 0 {
+			m.connectStep--
+			m.err = ""
+			m.focusConnectStep()
+			return m, nil
+		}
+		m.screen = screenHome
+		m.status = "Connection cancelled."
+		return m, nil
+	case "tab":
+		m.nextField(1)
+		return m, nil
+	case "shift+tab":
+		m.nextField(-1)
+		return m, nil
+	case "enter":
+		return m.nextConnectStep()
+	default:
+		var cmd tea.Cmd
+		m.form[m.formFocus], cmd = m.form[m.formFocus].Update(msg)
+		return m, cmd
+	}
+}
+
+func (m Model) updateConfirmKey(msg tea.KeyMsg, key string) (tea.Model, tea.Cmd) {
+	if msg.Type == tea.KeyEnter {
+		if strings.TrimSpace(m.shipInput.Value()) != "SHIP" {
+			m.err = "Type SHIP exactly before pressing enter."
+			return m, nil
+		}
+		return m.submitShip()
+	}
+	switch key {
+	case "esc":
+		m.screen = screenDecision
+		m.shipInput.Blur()
+		m.shipInput.SetValue("")
+		m.status = "Ship cancelled."
+		return m, nil
+	case "enter":
+		if strings.TrimSpace(m.shipInput.Value()) != "SHIP" {
+			m.err = "Type SHIP exactly before pressing enter."
+			return m, nil
+		}
+		return m.submitShip()
+	default:
+		var cmd tea.Cmd
+		m.shipInput, cmd = m.shipInput.Update(msg)
+		return m, cmd
+	}
+}
+
+func (m Model) stepFields() []int {
+	switch m.connectStep {
+	case 0:
+		return []int{0, 1}
+	case 1:
+		return []int{2, 3}
+	default:
+		return []int{4, 5, 6}
+	}
+}
+
+func (m *Model) focusConnectStep() {
+	for i := range m.form {
+		m.form[i].Blur()
+	}
+	fields := m.stepFields()
+	m.formFocus = fields[0]
+	m.form[m.formFocus].Focus()
+}
+
+func (m *Model) nextField(delta int) {
+	fields := m.stepFields()
+	pos := 0
+	for i, index := range fields {
+		if index == m.formFocus {
+			pos = i
+			break
+		}
+	}
+	pos = (pos + delta + len(fields)) % len(fields)
+	m.form[m.formFocus].Blur()
+	m.formFocus = fields[pos]
+	m.form[m.formFocus].Focus()
+}
+
+func (m Model) cycleTheme() (tea.Model, tea.Cmd) {
+	m.theme = nextTheme(m.theme)
+	applyTheme(m.theme)
+	m.config.Theme = m.theme
+	_ = saveUserConfig(m.config)
+	m.status = "Theme: " + m.theme
+	return m, nil
+}
+func (m Model) nextConnectStep() (tea.Model, tea.Cmd) {
+	if !m.validateConnectStep() {
+		return m, nil
+	}
+	if m.connectStep < 2 {
+		m.connectStep++
+		m.err = ""
+		m.focusConnectStep()
+		switch m.connectStep {
+		case 1:
+			m.status = "Target accepted. Add the environment key and admin token."
+		case 2:
+			m.status = "Credentials accepted. Choose the release config and a profile name."
+		}
+		return m, nil
+	}
+	return m.submitConnect()
+}
+
+func (m *Model) validateConnectStep() bool {
+	value := func(i int) string { return strings.TrimSpace(m.form[i].Value()) }
+	if m.connectStep == 0 {
+		apiURL, apiErr := url.Parse(value(0))
+		if apiErr != nil || (apiURL.Scheme != "http" && apiURL.Scheme != "https") || apiURL.Host == "" {
+			m.err = "Step 1: the API must be a complete http:// or https:// URL."
+			return false
+		}
+		baseURL, baseErr := url.Parse(value(1))
+		if baseErr != nil || (baseURL.Scheme != "http" && baseURL.Scheme != "https") || baseURL.Host == "" {
+			m.err = "Step 1: the Flagsmith base must be a complete https:// or http:// URL."
+			return false
+		}
+		return true
+	}
+	if m.connectStep == 1 {
+		if value(2) == "" || value(3) == "" {
+			m.err = "Step 2: environment key and admin token are both required."
+			return false
+		}
+		return true
+	}
+	if value(4) == "" {
+		m.err = "Step 3: choose a release config path."
+		return false
+	}
+	if _, err := os.ReadFile(value(4)); err != nil {
+		m.err = "Step 3: cannot read config: " + err.Error()
+		return false
+	}
+	return true
+}
+
 func (m Model) submitConnect() (tea.Model, tea.Cmd) {
+	if !m.validateConnectStep() {
+		return m, nil
+	}
 	m.form[m.formFocus].Blur()
 	values := make([]string, len(m.form))
 	for i := range m.form {
 		values[i] = strings.TrimSpace(m.form[i].Value())
 	}
-	if values[0] == "" || values[1] == "" || values[2] == "" || values[3] == "" || values[4] == "" {
-		m.err = "API, Flagsmith base, environment, token and config path are required."
-		return m, nil
+	configPath := values[4]
+	if resolved, err := filepath.Abs(configPath); err == nil {
+		configPath = resolved
 	}
-	apiURL, apiErr := url.Parse(values[0])
-	if apiErr != nil || (apiURL.Scheme != "http" && apiURL.Scheme != "https") || apiURL.Host == "" {
-		m.err = "API base must be a complete http:// or https:// URL."
-		return m, nil
-	}
-	baseURL, baseErr := url.Parse(values[1])
-	if baseErr != nil || (baseURL.Scheme != "http" && baseURL.Scheme != "https") || baseURL.Host == "" {
-		m.err = "Flagsmith base must be a complete https:// or http:// URL."
-		return m, nil
-	}
-	config, err := os.ReadFile(values[4])
-	if err != nil {
-		m.err = "Cannot read config: " + err.Error()
-		return m, nil
-	}
+	config, _ := os.ReadFile(configPath)
 	m.client = newClient(values[0])
 	m.apiBase = values[0]
 	m.target = Target{
+		API:         values[0],
 		Base:        values[1],
 		Environment: values[2],
 		Token:       values[3],
@@ -349,10 +553,18 @@ func (m Model) submitConnect() (tea.Model, tea.Cmd) {
 		EventsURL:   strings.TrimRight(values[1], "/") + "/api/",
 	}
 	m.signingKey = values[5]
-	m.configPath = values[4]
+	m.configPath = configPath
+	m.profileName = values[6]
+	if m.profileName == "" {
+		m.profileName = "local"
+	}
+	m.config.putProfile(profileFromTarget(m.profileName, m.target, m.configPath))
+	m.config.Theme = m.theme
+	_ = saveUserConfig(m.config)
 	m.live = true
-	m.screen = screenMain
+	m.screen = screenDecision
 	m.index = 0
+	m.auditOpen = false
 	m.err = ""
 	m.busy = true
 	m.status = "Contacting Flagsmith through the Docket API..."
@@ -365,10 +577,13 @@ func (m Model) startCheck() (tea.Model, tea.Cmd) {
 	}
 	if m.target.Base == "" {
 		m.screen = screenConnect
+		m.connectStep = 0
+		m.focusConnectStep()
 		m.status = "Connect a target first."
 		return m, nil
 	}
 	m.busy = true
+	m.screen = screenDecision
 	m.err = ""
 	m.status = "Reading Flagsmith through the Docket API..."
 	return m, tea.Batch(m.spinner.Tick, checkCmd(m.client, m.target))
@@ -395,16 +610,16 @@ func (m Model) startShip() (tea.Model, tea.Cmd) {
 
 func (m Model) submitShip() (tea.Model, tea.Cmd) {
 	if !m.live {
-		m.screen = screenMain
+		m.screen = screenDecision
 		return m, nil
 	}
 	if strings.TrimSpace(m.signingKey) == "" {
 		m.err = "A signing key is required. Reconnect and add it."
-		m.screen = screenMain
+		m.screen = screenDecision
 		return m, nil
 	}
 	m.shipInput.Blur()
-	m.screen = screenMain
+	m.screen = screenDecision
 	m.busy = true
 	m.err = ""
 	m.status = "Writing flags and signing the docket..."
@@ -491,6 +706,8 @@ func (m Model) View() string {
 	}
 	var body string
 	switch m.screen {
+	case screenHome:
+		body = m.homeView(bodyHeight)
 	case screenConnect:
 		body = m.connectView(bodyHeight)
 	case screenConfirm:
@@ -512,8 +729,18 @@ func (m Model) headerView() string {
 	if m.live {
 		mode = "LIVE"
 	}
-	left := styleBrand.Render("docket.") + stylePale.Render(" / TUI") + "  " + stateStamp(state) + styleBold.Render(m.docket.Release)
-	right := stylePale.Render(mode) + styleMuted.Render("  terminal")
+	left := styleBrand.Render("docket.")
+	switch m.screen {
+	case screenHome:
+		left += stylePale.Render("  release room")
+	case screenConnect:
+		left += stylePale.Render("  connect")
+	case screenHelp:
+		left += stylePale.Render("  help")
+	default:
+		left += "  " + stateStamp(state) + styleBold.Render(m.docket.Release)
+	}
+	right := stylePale.Render(mode) + styleMuted.Render("  "+m.theme)
 	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right) - 4
 	if gap < 1 {
 		gap = 1
@@ -537,14 +764,40 @@ func (m Model) footerView() string {
 		statusStyle = styleRedLt
 	}
 	first := statusStyle.Render(" " + fitLine(status, max(10, m.width-2)))
-	keys := "j/k case   r check   c connect   s ship   v verify   w write   ? help   q quit"
+	keys := ""
+	switch m.screen {
+	case screenHome:
+		keys = "j/k select   enter open   n new   d demo   t theme   ? help   q quit"
+	case screenConnect:
+		keys = "tab next   enter continue   esc back"
+	case screenConfirm:
+		keys = "enter ship   esc cancel"
+	case screenHelp:
+		keys = "esc close"
+	default:
+		keys = "j/k case   a audit   r check   s ship   v verify   b back   ? help"
+	}
 	if m.width < 92 {
-		keys = "j/k case  r check  c connect  s ship  ? help  q quit"
+		switch m.screen {
+		case screenHome:
+			keys = "j/k  enter  n new  t theme  ? help  q"
+		case screenDecision:
+			keys = "j/k  a audit  r  s  b back  ?"
+		}
 	}
 	if m.width < 64 {
-		keys = "j/k  r  c  ?  q"
+		switch m.screen {
+		case screenHome:
+			keys = "j/k  enter  ?  q"
+		case screenDecision:
+			keys = "j/k  a  r  s  b  ?"
+		case screenConnect:
+			keys = "tab  enter  esc"
+		case screenConfirm:
+			keys = "enter  esc"
+		}
 	}
-	return first + "\n" + styleMuted.Render(" "+keys)
+	return first + "\n" + styleMuted.Render(" "+fitLine(keys, max(10, m.width-2)))
 }
 
 func (m Model) mainView(height int) string {
@@ -678,14 +931,18 @@ func (m Model) decisionView(width, height int) string {
 		lines = append(lines, styleInk.Render(" · ")+styleMuted.Render(fitLine(reason, inner-3)))
 	}
 	lines = append(lines, "")
-	lines = append(lines, styleMuted.Render(" AUDIT"))
-	for _, check := range c.Checks {
-		status := strings.ToUpper(check.Status)
-		statusText := styleGreen.Render(status)
-		if check.Status != "pass" {
-			statusText = styleRed.Render(status)
+	if m.auditOpen {
+		lines = append(lines, styleMuted.Render(" AUDIT  ·  a to fold"))
+		for _, check := range c.Checks {
+			status := strings.ToUpper(check.Status)
+			statusText := styleGreen.Render(status)
+			if check.Status != "pass" {
+				statusText = styleRed.Render(status)
+			}
+			lines = append(lines, " "+statusText+" "+styleMuted.Render(fitLine(check.Name, inner-8)))
 		}
-		lines = append(lines, " "+statusText+" "+styleMuted.Render(fitLine(check.Name, inner-8)))
+	} else {
+		lines = append(lines, styleMuted.Render(fmt.Sprintf(" AUDIT  %d pass  ·  a to expand", c.checksBy("pass"))))
 	}
 	if m.err != "" {
 		lines = append(lines, "")
@@ -763,13 +1020,36 @@ func (m Model) intervalBar(c *Case, width int) string {
 
 func (m Model) connectView(height int) string {
 	width := min(78, max(48, m.width-8))
+	steps := []string{"API", "TARGET", "RELEASE"}
+	var progress []string
+	for i, step := range steps {
+		if i == m.connectStep {
+			progress = append(progress, styleRed.Render("● "+step))
+		} else if i < m.connectStep {
+			progress = append(progress, styleGreen.Render("✓ "+step))
+		} else {
+			progress = append(progress, styleMuted.Render("○ "+step))
+		}
+	}
 	lines := []string{
-		styleBold.Render(" CONNECT FLAGSMITH"),
-		styleMuted.Render(" Read only until you type SHIP. Token and signing key stay in this process."),
+		styleBold.Render(fmt.Sprintf(" CONNECT  /  STEP %d OF 3", m.connectStep+1)),
+		" " + strings.Join(progress, styleDim.Render("  ─  ")),
 		"",
 	}
-	labels := []string{"Docket API", "Flagsmith", "Env key", "Token", "Config", "Signing key"}
-	for i := range m.form {
+	switch m.connectStep {
+	case 0:
+		lines = append(lines, styleMuted.Render(" Where should Docket send the request?"))
+		lines = append(lines, styleMuted.Render(fitLine(" Hosted API  o4a2j9qqle.execute-api.ap-south-1.amazonaws.com/Prod", width-10)))
+	case 1:
+		lines = append(lines, styleMuted.Render(" Which Flagsmith environment should be read?"))
+		lines = append(lines, styleMuted.Render(" The token is kept in this process and never written to the profile."))
+	case 2:
+		lines = append(lines, styleMuted.Render(" Which release should be checked?"))
+		lines = append(lines, styleMuted.Render(" The signing key is only needed for ship and verify."))
+	}
+	lines = append(lines, "")
+	labels := []string{"Docket API", "Flagsmith", "Env key", "Token", "Config", "Signing key", "Profile"}
+	for _, i := range m.stepFields() {
 		label := fmt.Sprintf("%-12s", labels[i])
 		cursor := "  "
 		labelStyle := styleMuted
@@ -780,15 +1060,15 @@ func (m Model) connectView(height int) string {
 		m.form[i].Width = max(14, width-26)
 		lines = append(lines, cursor+labelStyle.Render(label)+m.form[i].View())
 	}
+	lines = append(lines, "")
 	lines = append(lines, styleDim.Render(strings.Repeat("─", width-8)))
-	lines = append(lines, styleMuted.Render(" tab next   shift+tab back   enter run check   esc back"))
+	lines = append(lines, styleMuted.Render(" tab next   enter continue   esc back"))
 	if m.err != "" {
-		lines = append(lines, styleRed.Render(fitLine(m.err, width-4)))
+		lines = append(lines, styleRed.Render(fitLine(m.err, width-6)))
 	}
 	panel := stylePanel.Width(max(10, width-4)).Render(strings.Join(lines, "\n"))
 	return lipgloss.Place(max(1, m.width-1), height, lipgloss.Center, lipgloss.Top, panel)
 }
-
 func (m Model) confirmView(height int) string {
 	width := min(64, max(44, m.width-8))
 	c := m.docket.caseAt(m.index)
@@ -820,17 +1100,25 @@ func (m Model) helpView(height int) string {
 	lines := []string{
 		styleBold.Render(" KEYS"),
 		"",
+		styleMuted.Render(" HOME"),
+		" j / k       move through profiles and demo",
+		" enter       open the selected item",
+		" n           new connection",
+		" d           open the recorded demo",
+		" t           switch theme",
+		"",
+		styleMuted.Render(" DECISION"),
 		" j / k       previous or next case",
+		" a           expand or fold the audit",
 		" r           re-run the check",
-		" c           connect a Flagsmith",
 		" s           ship a cleared live release",
 		" v           verify the signed record",
 		" w           write the record to disk",
-		" ?           this help",
-		" q           quit",
+		" b           back to the release room",
 		"",
 		styleMuted.Render(" A check never writes flags."),
 		styleMuted.Render(" A ship requires a typed SHIP and a cleared docket."),
+		styleMuted.Render(" Tokens live in the process, never in the profile file."),
 		"",
 		styleMuted.Render(" esc close"),
 	}

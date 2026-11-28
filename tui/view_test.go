@@ -41,6 +41,7 @@ func TestRendersAtTerminalSizes(t *testing.T) {
 func TestDemoCaseSwitching(t *testing.T) {
 	m := demoModel(t)
 	m.width, m.height = 120, 36
+	m.screen = screenDecision
 	next, _ := m.Update(key("j"))
 	m = next.(Model)
 	if m.index != 1 {
@@ -51,9 +52,46 @@ func TestDemoCaseSwitching(t *testing.T) {
 	}
 }
 
+func TestAuditToggleAndTheme(t *testing.T) {
+	m := demoModel(t)
+	m.screen = screenDecision
+	next, _ := m.Update(key("a"))
+	m = next.(Model)
+	if !m.auditOpen {
+		t.Fatal("audit did not expand")
+	}
+	next, _ = m.Update(key("a"))
+	m = next.(Model)
+	if m.auditOpen {
+		t.Fatal("audit did not fold")
+	}
+	before := m.theme
+	if nextTheme(before) == before {
+		t.Fatal("theme did not change")
+	}
+}
+
+func TestConnectWizardAdvances(t *testing.T) {
+	m := demoModel(t)
+	m.screen = screenConnect
+	m.connectStep = 0
+	m.form[0].SetValue("http://127.0.0.1:8765")
+	m.form[1].SetValue("http://localhost:8000")
+	next, _ := m.nextConnectStep()
+	m = next.(Model)
+	if m.connectStep != 1 {
+		t.Fatalf("expected step 1, got %d", m.connectStep)
+	}
+	if m.formFocus != 2 {
+		t.Fatalf("expected focus on the environment field, got %d", m.formFocus)
+	}
+}
+
 func TestConnectFormRejectsIncompleteTarget(t *testing.T) {
 	m := demoModel(t)
 	m.screen = screenConnect
+	m.connectStep = 0
+	m.form[0].SetValue("http://127.0.0.1:8765")
 	m.form[1].SetValue("")
 	next, _ := m.submitConnect()
 	m = next.(Model)

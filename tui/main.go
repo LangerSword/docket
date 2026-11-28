@@ -68,6 +68,10 @@ func main() {
 	if snapshot {
 		model.width, model.height = width, height
 		switch screenName {
+		case "home":
+			model.screen = screenHome
+		case "decision":
+			model.screen = screenDecision
 		case "connect":
 			model.screen = screenConnect
 			model.form[0].Focus()

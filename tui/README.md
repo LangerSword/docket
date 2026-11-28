@@ -8,11 +8,17 @@ blocked release without a server.
 ## Run
 
 ```sh
-make tui
-./build/docket-tui
+make tui-install
+docket
 ```
 
-On a fresh machine, pass the hosted API and a release config:
+`docket` with no arguments opens the TUI. Any argument goes to the Python CLI,
+for example `docket audit` or `docket release check`. `docket app` opens the
+desktop shell.
+
+The first screen is a release room: the recorded demo, saved profiles, and a
+three-step `n` connection flow. Tokens and signing keys are read from the
+environment or prompted in the flow; profiles never store them.
 
 ```sh
 DOCKET_BASE=https://flagsmith.example.com \
@@ -30,12 +36,17 @@ key stay in the process; they are never written to disk by the TUI.
 
 | Key | Action |
 | --- | --- |
-| `j` / `k` | next / previous case |
+| `j` / `k` | move through profiles, then cases |
+| `enter` | open the selected profile or demo |
+| `n` | new connection, three steps |
+| `d` | open the recorded demo |
+| `t` | switch paper, ink or high-contrast theme |
+| `a` | expand or fold the audit |
 | `r` | replay the demo or re-run the live check |
-| `c` | connect a Flagsmith target |
 | `s` | ship a cleared live release, after typing `SHIP` |
 | `v` | verify the signed record |
 | `w` | write the record to `docket-record.json` |
+| `b` | back to the release room |
 | `?` | help |
 | `q` | quit |
 

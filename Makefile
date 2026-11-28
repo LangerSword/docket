@@ -1,4 +1,4 @@
-.PHONY: demo up seed app stop clean test tui tui-all tui-test tui-install desktop desktop-check
+.PHONY: demo up seed app stop clean test tui tui-all tui-test tui-install desktop desktop-check desktop-install
 
 GO ?= $(HOME)/tools/go/bin/go
 
@@ -53,3 +53,6 @@ desktop-check:
 	cd desktop && npm run build
 	cd desktop/src-tauri && cargo check
 	cd desktop/src-tauri && cargo test
+
+desktop-install:
+	./install-desktop.sh

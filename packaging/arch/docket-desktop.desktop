@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Docket
+GenericName=Release decision room
+Comment=Audit every experiment in a release, then ship or refuse
+Exec=docket-desktop
+Icon=docket-desktop
+Terminal=false
+Categories=Development;
+Keywords=flagsmith;experiment;release;feature-flag;
+StartupNotify=true
+StartupWMClass=Docket
