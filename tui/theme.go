@@ -25,9 +25,9 @@ var themeList = []Theme{
 	},
 	{
 		Name:  "ink",
-		Field: "#08090d", Paper: "#d7d9e8", Ink: "#0b0c10", Muted: "#8a8fa3",
-		Line: "#2b2f45", Red: "#ff7b68", RedLt: "#ff9d91", Mint: "#8de3b0",
-		Green: "#72d39a", Pale: "#b9bed4",
+		Field: "#101014", Paper: "#1a1a2e", Ink: "#FFF8DC", Muted: "#9a9aad",
+		Line: "#CD7F32", Red: "#ff6b6b", RedLt: "#ff9d91", Mint: "#8FBC8F",
+		Green: "#8FBC8F", Pale: "#FFF8DC",
 	},
 	{
 		Name:  "high",
@@ -91,8 +91,8 @@ func applyTheme(name string) {
 	styleFooter = lipgloss.NewStyle().Foreground(colPale)
 	stylePaper = lipgloss.NewStyle().Background(colPaper).Foreground(colInk)
 	stylePanel = stylePaper.Copy().Padding(1, 2)
-	styleStamp = lipgloss.NewStyle().Foreground(colPaper).Background(colRed).Bold(true).Padding(0, 1)
-	styleStampGreen = lipgloss.NewStyle().Foreground(colPaper).Background(colGreen).Bold(true).Padding(0, 1)
+	styleStamp = lipgloss.NewStyle().Foreground(colPale).Background(colRed).Bold(true).Padding(0, 1)
+	styleStampGreen = lipgloss.NewStyle().Foreground(colPale).Background(colGreen).Bold(true).Padding(0, 1)
 	styleBadge = lipgloss.NewStyle().Foreground(colPale).Border(lipgloss.NormalBorder()).BorderForeground(colLine).Padding(0, 1)
 	styleInk = lipgloss.NewStyle().Foreground(colInk)
 }

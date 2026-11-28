@@ -801,11 +801,11 @@ func (m Model) footerView() string {
 }
 
 func (m Model) mainView(height int) string {
-	leftWidth, rightWidth := 30, 34
-	if m.width < 112 {
+	leftWidth, rightWidth := 28, 32
+	if m.width < 150 {
 		rightWidth = 0
 	}
-	if m.width < 82 {
+	if m.width < 90 {
 		leftWidth = 0
 	}
 	separators := 0
@@ -865,11 +865,8 @@ func (m Model) caseRail(width, height int) string {
 		}
 		title := fmt.Sprintf("[%d] %s", c.ID, c.Label)
 		lines = append(lines, marker+fitLine(title, width-3))
-		leader, inference, _ := c.leader()
+		_, inference, _ := c.leader()
 		detail := fmt.Sprintf("    %s  %s", stateLabel(c.State), pct(inference.Lift))
-		if leader != "" {
-			detail += " / " + leader
-		}
 		lines = append(lines, styleMuted.Render(fitLine(detail, width-1)))
 	}
 	lines = append(lines, styleDim.Render(strings.Repeat("─", max(4, width-2))))
@@ -944,6 +941,21 @@ func (m Model) decisionView(width, height int) string {
 	} else {
 		lines = append(lines, styleMuted.Render(fmt.Sprintf(" AUDIT  %d pass  ·  a to expand", c.checksBy("pass"))))
 	}
+	if m.record != nil {
+		lines = append(lines, "")
+		lines = append(lines, styleMuted.Render(fitLine(" record "+m.record.Signature.KeyID+"  ·  v verify  ·  w write", inner)))
+	}
+	lines = append(lines, "")
+	lines = append(lines, styleMuted.Render(" NEXT"))
+	next := "Connect a live Flagsmith target to ship."
+	if m.live {
+		if m.docket.State == "cleared" {
+			next = "Press s to ship; the release is cleared."
+		} else {
+			next = "Fix the blocking case, then press r to re-run the check."
+		}
+	}
+	lines = append(lines, styleBold.Render(fitLine(next, inner)))
 	if m.err != "" {
 		lines = append(lines, "")
 		lines = append(lines, styleRed.Render(fitLine(m.err, inner)))
