@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 )
@@ -60,12 +61,38 @@ type Check struct {
 	Fix    string `json:"fix"`
 }
 
+// Record is a signed decision record. The signature covers every field except `signature`, so a
+// record must travel through this program byte for byte: the typed fields below exist only to be
+// displayed, and `raw` is what verify, write and the ledger use. Re-encoding the struct would drop
+// every field it does not name (actor, tool, environment, each experiment's mutation, anything the
+// server adds later) and turn a genuine record into one that fails verification.
 type Record struct {
 	Release     string             `json:"release"`
 	GeneratedAt string             `json:"generated_at"`
 	Aggregate   RecordAggregate    `json:"aggregate"`
 	Experiments []RecordExperiment `json:"experiments"`
 	Signature   RecordSignature    `json:"signature"`
+
+	raw json.RawMessage
+}
+
+func (r *Record) UnmarshalJSON(data []byte) error {
+	type display Record
+	var view display
+	if err := json.Unmarshal(data, &view); err != nil {
+		return err
+	}
+	*r = Record(view)
+	r.raw = append(json.RawMessage(nil), data...)
+	return nil
+}
+
+func (r Record) MarshalJSON() ([]byte, error) {
+	if len(r.raw) > 0 {
+		return r.raw, nil
+	}
+	type display Record
+	return json.Marshal(display(r))
 }
 
 type RecordAggregate struct {
@@ -163,5 +190,8 @@ func num(n int) string {
 }
 
 func stateLabel(state string) string {
+	if strings.TrimSpace(state) == "" {
+		return "UNKNOWN"
+	}
 	return strings.ToUpper(strings.ReplaceAll(state, "_", " "))
 }

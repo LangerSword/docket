@@ -10,6 +10,13 @@ import (
 
 func demoModel(t *testing.T) Model {
 	t.Helper()
+	// NewModel reads the saved theme and profiles, and several commands save them or append to
+	// the ledger. Point all of it at a throwaway directory so a test run never edits the real ones.
+	sandbox := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", sandbox)
+	t.Setenv("HOME", sandbox)
+	t.Setenv("DOCKET_DESKTOP_HOME", sandbox)
+	t.Setenv("DOCKET_LEDGER", "")
 	var demo DemoFile
 	if err := json.Unmarshal(demoBytes, &demo); err != nil {
 		t.Fatal(err)
@@ -122,11 +129,16 @@ func key(s string) tea.KeyMsg {
 }
 func TestCommandFocusAndDemo(t *testing.T) {
 	m := demoModel(t)
-	if !m.command.Focused() {
-		t.Fatal("command not focused")
+	if m.palette || m.command.Focused() {
+		t.Fatal("the typed prompt must be closed until asked for")
+	}
+	next, _ := m.updateKey(key(":"))
+	m = next.(Model)
+	if !m.palette || !m.command.Focused() {
+		t.Fatal(": should open and focus the prompt")
 	}
 	m.command.SetValue("demo")
-	next, _ := m.executeCommand()
+	next, _ = m.executeCommand()
 	m = next.(Model)
 	if !m.busy {
 		t.Fatalf("demo did not start: screen=%v status=%q err=%q", m.screen, m.status, m.err)

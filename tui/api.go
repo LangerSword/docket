@@ -24,7 +24,13 @@ func newClient(base string) *Client {
 	}
 	return &Client{
 		Base: strings.TrimRight(base, "/"),
-		HTTP: &http.Client{Timeout: 60 * time.Second},
+		HTTP: &http.Client{
+			Timeout: 60 * time.Second,
+			// Never follow a redirect. A 307 or 308 makes Go re-send the request body, and the
+			// body carries the admin token and the signing key. The API server refuses
+			// redirects for the same reason.
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		},
 	}
 }
 
@@ -120,6 +126,9 @@ func (c *Client) post(ctx context.Context, path string, body any, out any) error
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 2<<20))
 	if err != nil {
 		return err
+	}
+	if resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		return fmt.Errorf("the Docket API at %s redirected the request (HTTP %d) and Docket does not follow redirects; check the API URL (http versus https, a trailing path)", c.Base, resp.StatusCode)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		var envelope struct {

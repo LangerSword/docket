@@ -18,14 +18,18 @@ func (m *Model) blurCommand() {
 }
 
 func (m Model) commandHint() string {
-	if m.screen == screenDecision {
-		return "case 17 · check · audit · ship · help"
+	if m.paletteMode == "/" {
+		return "type to filter experiments · enter keeps it · esc clears"
 	}
-	return "demo · open local · new · help"
+	if m.screen == screenLedger {
+		return "verify all · import <path> · theme omh · help"
+	}
+	return "check · case 17 · ledger · theme omh · ship · help"
 }
 
 func (m Model) executeCommand() (tea.Model, tea.Cmd) {
 	input := strings.TrimSpace(m.command.Value())
+	m.scroll = 0
 	m.command.SetValue("")
 	m.command.Focus()
 	m.err = ""
@@ -40,19 +44,29 @@ func (m Model) executeCommand() (tea.Model, tea.Cmd) {
 	}
 	parts := strings.Fields(input)
 	verb := strings.ToLower(parts[0])
-	arg := ""
+	arg, rawArg := "", ""
 	if len(parts) > 1 {
-		arg = strings.ToLower(strings.Join(parts[1:], " "))
+		rawArg = strings.Join(parts[1:], " ")
+		arg = strings.ToLower(rawArg)
 	}
 
 	switch verb {
 	case "help", "?":
 		m.helpReturn = m.screen
 		m.screen = screenHelp
+		m.scroll = 0
 		m.blurCommand()
 		return m, nil
 	case "quit", "exit":
+		if m.shipping {
+			m.status = "A ship is in flight and cannot be cancelled. Wait for the result."
+			return m, nil
+		}
 		return m, tea.Quit
+	case "ledger", "records":
+		return m.openLedger()
+	case "import":
+		return m.importIntoLedger(rawArg)
 	case "demo":
 		for i, entry := range m.homeEntries() {
 			if entry.Kind == homeDemo {
@@ -103,10 +117,22 @@ func (m Model) executeCommand() (tea.Model, tea.Cmd) {
 		}
 		m.err = fmt.Sprintf("No case %d in this docket.", id)
 	case "next":
+		if m.screen == screenLedger {
+			if len(m.ledger) > 0 {
+				m.ledgerIndex = (m.ledgerIndex + 1) % len(m.ledger)
+			}
+			break
+		}
 		if len(m.visibleCases()) > 0 {
 			m.index = (m.index + 1) % len(m.visibleCases())
 		}
 	case "prev", "previous":
+		if m.screen == screenLedger {
+			if len(m.ledger) > 0 {
+				m.ledgerIndex = (m.ledgerIndex - 1 + len(m.ledger)) % len(m.ledger)
+			}
+			break
+		}
 		if len(m.visibleCases()) > 0 {
 			m.index = (m.index - 1 + len(m.visibleCases())) % len(m.visibleCases())
 		}
@@ -126,9 +152,14 @@ func (m Model) executeCommand() (tea.Model, tea.Cmd) {
 		}
 	case "theme":
 		return m.commandTheme(arg)
+	case "themes":
+		return m.openPicker("themes")
 	case "ship":
 		return m.startShip()
 	case "verify":
+		if m.screen == screenLedger {
+			return m.verifyLedgerArg(arg)
+		}
 		return m.startVerify()
 	case "write", "download":
 		return m.writeRecord()
@@ -159,7 +190,7 @@ func (m Model) executeCommand() (tea.Model, tea.Cmd) {
 	default:
 		m.err = "Unknown command. Type help to see the list."
 	}
-	if m.screen == screenHome || m.screen == screenDecision {
+	if m.composerScreen() {
 		m.command.Focus()
 	}
 	return m, nil
@@ -178,11 +209,11 @@ func (m Model) commandTheme(arg string) (tea.Model, tea.Cmd) {
 	if arg == "" {
 		arg = nextTheme(m.theme)
 	}
-	theme := themeAt(arg)
-	if theme.Name != arg && arg != "ink" {
-		m.err = "Themes: " + strings.Join(themeNames(), ", ")
+	if !hasTheme(arg) && arg != "ink" {
+		m.err = "No theme named " + sanitize(arg, 30) + ". Type themes to choose from the list."
 		return m, nil
 	}
+	theme := themeAt(arg)
 	m.theme = theme.Name
 	applyTheme(m.theme)
 	m.config.Theme = m.theme

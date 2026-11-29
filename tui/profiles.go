@@ -21,6 +21,9 @@ type UserConfig struct {
 }
 
 func userConfigPath() string {
+	if dir := portableDir(); dir != "" {
+		return filepath.Join(dir, "config.json")
+	}
 	dir, err := os.UserConfigDir()
 	if err != nil || dir == "" {
 		dir = filepath.Join(os.Getenv("HOME"), ".config")

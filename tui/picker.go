@@ -2,17 +2,25 @@ package main
 
 import (
 	"fmt"
-	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
+
+// swatchColumn is where colour swatches start, counted from the end of the marker.
+const swatchColumn = 26
 
 type pickerItem struct {
 	Label  string
 	Detail string
 	Action string
 	Index  int
+	Swatch string // colour preview shown beside the label
+	Value  string // what Action applies, when it is not the index
+}
+
+func cmdItem(label, detail string) pickerItem {
+	return pickerItem{Label: label, Detail: detail, Action: "command"}
 }
 
 func (m Model) pickerItems() []pickerItem {
@@ -28,21 +36,44 @@ func (m Model) pickerItems() []pickerItem {
 			})
 		}
 		return items
+	case "themes":
+		items := make([]pickerItem, 0)
+		for _, theme := range allThemes() {
+			t := guarded(theme)
+			swatch := lipgloss.NewStyle().Foreground(t.Accent).Render("██") +
+				lipgloss.NewStyle().Foreground(t.Green).Render("██") +
+				lipgloss.NewStyle().Foreground(t.Red).Render("██") +
+				lipgloss.NewStyle().Foreground(t.RedLt).Render("██") +
+				lipgloss.NewStyle().Foreground(t.Muted).Render("██")
+			detail := theme.Origin
+			if theme.Desc != "" {
+				detail += " · " + sanitize(theme.Desc, 60)
+			}
+			label := theme.Name
+			if theme.Name == m.theme {
+				label += "  (current)"
+			}
+			items = append(items, pickerItem{Label: label, Detail: detail, Swatch: swatch, Action: "theme", Value: theme.Name})
+		}
+		return items
 	case "commands":
 		commands := []pickerItem{
-			{"demo", "open the recorded release", "command", 0},
-			{"open", "choose a saved target", "command", 0},
-			{"new", "three-step connection", "command", 0},
-			{"check", "run the release check", "command", 0},
-			{"case", "choose a case", "command", 0},
-			{"search", "filter cases", "command", 0},
-			{"audit", "expand or fold the checks", "command", 0},
-			{"theme", "switch palette", "command", 0},
-			{"ship", "ship a cleared release", "command", 0},
-			{"verify", "verify the record", "command", 0},
-			{"write", "write the record", "command", 0},
-			{"back", "return to the release room", "command", 0},
-			{"quit", "leave Docket", "command", 0},
+			cmdItem("demo", "open the recorded release"),
+			cmdItem("open", "choose a saved target"),
+			cmdItem("new", "three-step connection"),
+			cmdItem("check", "run the release check"),
+			cmdItem("case", "choose a case"),
+			cmdItem("search", "filter cases"),
+			cmdItem("audit", "expand or fold the checks"),
+			cmdItem("theme", "switch palette"),
+			cmdItem("themes", "choose a palette from a list"),
+			cmdItem("ledger", "signed records, shared with the CLI and desktop"),
+			cmdItem("import", "add records from a file"),
+			cmdItem("ship", "ship a cleared release"),
+			cmdItem("verify", "verify the record"),
+			cmdItem("write", "write the record"),
+			cmdItem("back", "return to the release room"),
+			cmdItem("quit", "leave Docket"),
 		}
 		return commands
 	default:
@@ -62,6 +93,13 @@ func (m Model) pickerItems() []pickerItem {
 func (m Model) openPicker(kind string) (tea.Model, tea.Cmd) {
 	m.pickerKind = kind
 	m.pickerIndex = 0
+	if kind == "themes" {
+		for i, item := range m.pickerItems() {
+			if item.Value == m.theme {
+				m.pickerIndex = i
+			}
+		}
+	}
 	m.pickerReturn = m.screen
 	m.screen = screenPicker
 	m.blurCommand()
@@ -72,19 +110,21 @@ func (m Model) openPicker(kind string) (tea.Model, tea.Cmd) {
 func (m Model) updatePickerKey(msg tea.KeyMsg, key string) (tea.Model, tea.Cmd) {
 	items := m.pickerItems()
 	switch key {
-	case "esc":
-		m.screen = m.pickerReturn
-		if m.screen == screenHome || m.screen == screenDecision {
-			m.focusCommand()
+	case "esc", "q":
+		if m.pickerKind == "themes" {
+			applyTheme(m.theme) // abandon the preview
 		}
+		m.screen = m.pickerReturn
 		return m, nil
 	case "up", "k":
 		if len(items) > 0 {
 			m.pickerIndex = (m.pickerIndex - 1 + len(items)) % len(items)
+			m.previewTheme()
 		}
 	case "down", "j", "tab":
 		if len(items) > 0 {
 			m.pickerIndex = (m.pickerIndex + 1) % len(items)
+			m.previewTheme()
 		}
 	case "enter":
 		if len(items) == 0 {
@@ -95,6 +135,9 @@ func (m Model) updatePickerKey(msg tea.KeyMsg, key string) (tea.Model, tea.Cmd) 
 		}
 		item := items[m.pickerIndex]
 		m.screen = m.pickerReturn
+		if item.Action == "theme" {
+			return m.commandTheme(item.Value)
+		}
 		if item.Action == "profile" {
 			m.homeIndex = item.Index
 			return m.openHomeSelection()
@@ -106,7 +149,10 @@ func (m Model) updatePickerKey(msg tea.KeyMsg, key string) (tea.Model, tea.Cmd) 
 			m.status = item.Label + " selected."
 			return m, nil
 		}
-		m.screen = screenDecision
+		// Run the command from the screen the picker was opened on, not always the decision view.
+		if !m.roomScreen() {
+			m.screen = screenDecision
+		}
 		m.focusCommand()
 		m.command.SetValue(item.Label)
 		return m.executeCommand()
@@ -115,41 +161,6 @@ func (m Model) updatePickerKey(msg tea.KeyMsg, key string) (tea.Model, tea.Cmd) 
 		return m.updatePickerKey(msg, "enter")
 	}
 	return m, nil
-}
-
-func (m Model) pickerView(height int) string {
-	items := m.pickerItems()
-	title := "PROFILES"
-	if m.pickerKind == "cases" {
-		title = "CASES"
-	} else if m.pickerKind == "commands" {
-		title = "COMMANDS"
-	}
-	width := min(78, max(44, m.width-8))
-	listWidth := width - 6
-	lines := []string{
-		styleAccent.Render(" " + title),
-		styleMuted.Render(" choose with ↑ / ↓, enter, esc"),
-		"",
-	}
-	for i, item := range items {
-		marker := "  "
-		style := stylePale
-		if i == m.pickerIndex {
-			marker = styleAccent.Render("▸ ")
-			style = styleBold
-		}
-		lines = append(lines, marker+style.Render(fitLine(item.Label, listWidth)))
-		if item.Detail != "" {
-			lines = append(lines, "  "+styleMuted.Render(fitLine(item.Detail, listWidth)))
-		}
-	}
-	if len(items) == 0 {
-		lines = append(lines, styleMuted.Render("  no items"))
-	}
-	lines = append(lines, "", styleMuted.Render(" enter choose   esc close"))
-	panel := stylePanel.Width(max(10, width-4)).Render(strings.Join(lines, "\n"))
-	return lipgloss.Place(max(1, m.width-1), height, lipgloss.Center, lipgloss.Top, panel)
 }
 
 func leadLift(c *Case) *float64 {
