@@ -54,7 +54,7 @@ https://docket.langersword.in/app/
 The [release page](https://github.com/LangerSword/docket/releases/latest) has the CLI, TUI, desktop app, Debian packages, Windows archives and `SHA256SUMS`.
 
 <details>
-<summary><strong>Gallery: console, TUI, Flagsmith, storefront</strong> (5 images)</summary>
+<summary><strong>Gallery: console, TUI, Flagsmith</strong> (3 images)</summary>
 
 <br>
 
@@ -70,13 +70,6 @@ The [release page](https://github.com/LangerSword/docket/releases/latest) has th
 </p>
 
 <p align="center"><sub><strong>Terminal.</strong> The same release in the TUI. <strong>Flagsmith.</strong> 1,600 shoppers, +151.2% lift.</sub></p>
-
-<p align="center">
-<a href="docs/shop-red.png"><img src="docs/shop-red.png" width="48%" alt="Storefront serving the red checkout variant"></a>
-<a href="docs/shop-control.png"><img src="docs/shop-control.png" width="48%" alt="Storefront serving the control checkout variant"></a>
-</p>
-
-<p align="center"><sub><strong>Storefront.</strong> The red variant and the control, served by the same Flagsmith flag.</sub></p>
 
 </details>
 
