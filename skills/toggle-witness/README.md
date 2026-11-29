@@ -111,6 +111,8 @@ Keep the files with the pull request or release.
 
 See [demo/run.sh](demo/run.sh). It creates a two-arm flag in a local Flagsmith, then runs preflight, witness, an approved 5 percent step and rollback.
 
+The recorded demo is [here](https://github.com/LangerSword/docket/releases/download/v0.1.0/toggle-witness-demo.mp4).
+
 ## Licence
 
 MIT. See [LICENSE](LICENSE).

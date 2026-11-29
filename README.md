@@ -131,7 +131,7 @@ It refuses a flag with segment overrides, refuses a missing approval token, and 
 
 - [Skill](skills/toggle-witness/SKILL.md)
 - [Setup and workflow](skills/toggle-witness/README.md)
-- [Demo video](skills/toggle-witness/demo/toggle-witness-demo.mp4)
+- [Demo video](https://github.com/LangerSword/docket/releases/download/v0.1.0/toggle-witness-demo.mp4)
 
 ## GitHub Action
 

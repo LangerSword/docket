@@ -22,7 +22,7 @@ Toggle Witness is in [skills/toggle-witness](skills/toggle-witness). It uses the
 
 It is small on purpose. The identity loop stays in the shell, so the model sees six lines and about 237 tokens. It refuses a flag with segment overrides because those can make a 5 percent default serve a different split. It refuses a write unless `TW_APPROVE` contains the exact flag and percent. It never deletes a flag.
 
-Demo: https://github.com/LangerSword/docket/blob/main/skills/toggle-witness/demo/toggle-witness-demo.mp4
+Demo: https://github.com/LangerSword/docket/releases/download/v0.1.0/toggle-witness-demo.mp4
 
 Skill spec: https://github.com/LangerSword/docket/blob/main/skills/toggle-witness/SKILL.md
 
