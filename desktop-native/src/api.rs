@@ -472,6 +472,13 @@ mod tests {
                     "HTTP/1.1 307 Temporary Redirect\r\nLocation: {target_url}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
                 );
                 let _ = stream.write_all(reply.as_bytes());
+                // Answer, then read whatever the client is still sending before closing. Closing a
+                // socket that holds unread data makes Windows reset the connection, and the client
+                // then reports an I/O error instead of the 307 this test is about.
+                let _ = stream.flush();
+                let _ = stream.shutdown(std::net::Shutdown::Write);
+                let _ = stream.set_read_timeout(Some(std::time::Duration::from_millis(500)));
+                while matches!(stream.read(&mut buf), Ok(n) if n > 0) {}
             }
         });
         let result = Api::new(&base).check(&target());

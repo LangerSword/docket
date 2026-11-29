@@ -184,7 +184,9 @@ for c in $(printf '%s' "$COMPONENTS" | tr ',' ' '); do
         sed "s|^Exec=.*|Exec=$BIN/docket-desktop|" "$TMP/$name/in.langersword.Docket.desktop" \
           > "$APPS/in.langersword.Docket.desktop"
         install -m 644 "$TMP/$name/in.langersword.Docket.png" "$ICONS/in.langersword.Docket.png"
-        command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" >/dev/null 2>&1 || true
+        if command -v update-desktop-database >/dev/null 2>&1; then
+          update-desktop-database "$APPS" >/dev/null 2>&1 || true
+        fi
       fi
       ;;
   esac

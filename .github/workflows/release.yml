@@ -53,6 +53,11 @@ jobs:
         with:
           go-version-file: tui/go.mod
           cache-dependency-path: tui/go.sum
+      # The runner's own python3 on ubuntu-22.04 is 3.10; the single-file CLI needs 3.11 or newer,
+      # and this job starts the CLI it just built to check it.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: astral-sh/setup-uv@v5
       - name: Test the terminal UI
         run: cd tui && go vet ./... && go test ./...
