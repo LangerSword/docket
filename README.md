@@ -54,7 +54,7 @@ https://docket.langersword.in/app/
 The [release page](https://github.com/LangerSword/docket/releases/latest) has the CLI, TUI, desktop app, Debian packages, Windows archives and `SHA256SUMS`.
 
 <details>
-<summary><strong>Gallery: console, TUI, Flagsmith</strong> (3 images)</summary>
+<summary><strong>Gallery: console, TUI</strong> (2 images)</summary>
 
 <br>
 
@@ -65,11 +65,10 @@ The [release page](https://github.com/LangerSword/docket/releases/latest) has th
 <p align="center"><sub><strong>Web console.</strong> One blocked case, one winner, eleven audit checks, and a release that cannot ship.</sub></p>
 
 <p align="center">
-<a href="docs/media/tui.png"><img src="docs/media/tui.png" width="48%" alt="Docket terminal UI showing a blocked release"></a>
-<a href="docs/media/flagsmith-express.png"><img src="docs/media/flagsmith-express.png" width="48%" alt="Flagsmith Experimentation screen for express checkout"></a>
+<a href="docs/media/tui.png"><img src="docs/media/tui.png" width="88%" alt="Docket terminal UI showing a blocked release"></a>
 </p>
 
-<p align="center"><sub><strong>Terminal.</strong> The same release in the TUI. <strong>Flagsmith.</strong> 1,600 shoppers, +151.2% lift.</sub></p>
+<p align="center"><sub><strong>Terminal.</strong> The same release in the TUI.</sub></p>
 
 </details>
 
