@@ -53,6 +53,21 @@ https://docket.langersword.in/app/
 
 The [release page](https://github.com/LangerSword/docket/releases/latest) has the CLI, TUI, desktop app, Debian packages, Windows archives and `SHA256SUMS`.
 
+<details>
+<summary><strong>Gallery: the experiment, the variant, the control</strong> (3 images)</summary>
+
+<br>
+
+<p align="center">
+<a href="docs/media/flagsmith-express.png"><img src="docs/media/flagsmith-express.png" width="32%" alt="Flagsmith Experimentation screen for express checkout"></a>
+<a href="docs/shop-red.png"><img src="docs/shop-red.png" width="32%" alt="Storefront serving the red checkout variant"></a>
+<a href="docs/shop-control.png"><img src="docs/shop-control.png" width="32%" alt="Storefront serving the control checkout variant"></a>
+</p>
+
+<p align="center"><sub>Flagsmith Experimentation: 1,600 shoppers, +151.2% lift, &gt;99% chance to win. Storefront: red variant. Storefront: control.</sub></p>
+
+</details>
+
 ## What it does
 
 Docket reads a `docket.release.toml` file. The file lists each experiment in the release.
