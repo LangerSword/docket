@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "docket"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Experiment lifecycle control for self-hosted Flagsmith: audit the wiring, gate the release on statistics, ship the winner."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -17,5 +17,8 @@ docket = "docket.cli:main"
 [tool.setuptools]
 packages = ["docket"]
 
+[tool.setuptools.dynamic]
+version = { attr = "docket.__version__" }
+
 [tool.setuptools.package-data]
-docket = ["py.typed"]
+docket = ["py.typed", "data/*.png"]

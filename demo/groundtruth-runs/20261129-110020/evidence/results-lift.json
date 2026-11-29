@@ -1,0 +1,95 @@
+{
+  "results": {
+    "as_of": "2026-11-29T11:11:38.568080Z",
+    "last_error_at": null,
+    "refresh_requested_at": "2026-11-29T11:11:38.271034Z",
+    "payload": {
+      "metrics": [
+        {
+          "variants": {
+            "control": {
+              "n": 3005,
+              "sum": 292.0,
+              "sum_squares": 292.0
+            },
+            "bold_cta": {
+              "n": 2995,
+              "sum": 439.0,
+              "sum_squares": 439.0
+            }
+          },
+          "inference": {
+            "bold_cta": {
+              "lift": 0.5084444393624077,
+              "ci_low": 0.2986045549482297,
+              "ci_high": 0.7182843237765857,
+              "chance_to_win": 0.9999989779518231
+            }
+          },
+          "metric_id": 1,
+          "conversions_timeseries": {
+            "points": [
+              {
+                "bucket": "2026-11-29T11:00:00+00:00",
+                "converted_identities": {
+                  "control": 292,
+                  "bold_cta": 439
+                }
+              }
+            ],
+            "granularity": "hour"
+          }
+        },
+        {
+          "variants": {
+            "control": {
+              "n": 3005,
+              "sum": 48.0,
+              "sum_squares": 48.0
+            },
+            "bold_cta": {
+              "n": 2995,
+              "sum": 55.0,
+              "sum_squares": 55.0
+            }
+          },
+          "inference": {
+            "bold_cta": {
+              "lift": 0.1496591541457985,
+              "ci_low": -0.29167107267644904,
+              "ci_high": 0.590989380968046,
+              "chance_to_win": 0.25313978760762723
+            }
+          },
+          "metric_id": 2,
+          "conversions_timeseries": {
+            "points": [
+              {
+                "bucket": "2026-11-29T11:00:00+00:00",
+                "converted_identities": {
+                  "control": 48,
+                  "bold_cta": 55
+                }
+              }
+            ],
+            "granularity": "hour"
+          }
+        }
+      ],
+      "srm_p_value": null,
+      "exposures_timeseries": {
+        "points": [
+          {
+            "bucket": "2026-11-29T11:00:00+00:00",
+            "new_identities": {
+              "control": 3005,
+              "bold_cta": 2995
+            }
+          }
+        ],
+        "granularity": "hour"
+      }
+    },
+    "is_final": false
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "tool": "docket",
+  "generated_at": "2026-11-29T11:12:00.576919+00:00",
+  "experiment": 40,
+  "environment": "Jc7zcfvtaQAsZkD3hAEECY",
+  "as_of": "2026-11-29T11:11:38.568080Z",
+  "verdict": {
+    "state": "winner",
+    "exit_code": 0,
+    "reasons": [
+      "bold_cta: lift +50.8%, 95% interval [+29.9%, +71.8%], chance to win 100.0%"
+    ],
+    "arms": {
+      "control": {
+        "n": 3005,
+        "total": 292.0,
+        "mean": 0.097171
+      },
+      "bold_cta": {
+        "n": 2995,
+        "total": 439.0,
+        "mean": 0.146578
+      }
+    },
+    "inference": {
+      "bold_cta": {
+        "lift": 0.5084444393624077,
+        "ci_low": 0.2986045549482297,
+        "ci_high": 0.7182843237765857,
+        "chance_to_win": 0.9999989779518231
+      }
+    },
+    "srm_p": 0.897278961260083,
+    "as_of": "2026-11-29T11:11:38.568080Z",
+    "winner": "bold_cta",
+    "more_traffic_needed": null
+  },
+  "mutation": {
+    "feature": 40,
+    "feature_state": 79,
+    "winner": "control",
+    "value": "bold-cta-v2",
+    "allocation": 100
+  },
+  "actor": "groundtruth",
+  "signature": {
+    "alg": "hmac-sha256",
+    "key_id": "cdb7d5289502",
+    "value": "2984dbf9025f2cca9258330d8873c48bda80b0723df760436d84cead9c8e485b"
+  }
+}

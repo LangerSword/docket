@@ -217,6 +217,7 @@ def plan_mutations(client: Flagsmith, env_key: str, result: ReleaseResult) -> li
 
 def ship_plan(client: Flagsmith, env_key: str, plan: list[dict[str, Any]]) -> None:
     for item in plan:
+        client.set_rollout(env_key, item["experiment"], item["option"], item["value"])  # before complete
         client.complete_experiment(env_key, item["experiment"])
         client.set_winner(env_key, item["feature_state"], item["winner"],
                           item["option"], item["value"])

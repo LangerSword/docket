@@ -1,0 +1,66 @@
+{
+  "id": 48,
+  "feature": {
+    "id": 48,
+    "name": "gt_20261129_110020_hidden",
+    "type": "MULTIVARIATE",
+    "initial_value": "control",
+    "multivariate_options": [
+      {
+        "id": 48,
+        "uuid": "3cfd783b-e5e1-463f-a63e-19fc7b026928",
+        "type": "unicode",
+        "integer_value": null,
+        "string_value": "treatment",
+        "boolean_value": null,
+        "default_percentage_allocation": 0.0,
+        "key": "treatment"
+      }
+    ]
+  },
+  "name": "groundtruth 20261129-110020 Secondary metric moves, declared primary does not",
+  "hypothesis": "ground truth: primary `checkout_completed` flat at 10%; secondary `purchase_completed` (lower metric id, not declared as a guardrail) 10% -> 18%",
+  "status": "running",
+  "metrics": [
+    {
+      "id": 86,
+      "metric": 4,
+      "metric_name": "checkout_completed",
+      "aggregation": "occurrence",
+      "direction": "up",
+      "expected_direction": "increase",
+      "created_at": "2026-11-29T11:00:22.687465Z"
+    },
+    {
+      "id": 87,
+      "metric": 1,
+      "metric_name": "purchase_completed",
+      "aggregation": "occurrence",
+      "direction": "up",
+      "expected_direction": "increase",
+      "created_at": "2026-11-29T11:00:22.687475Z"
+    }
+  ],
+  "experiment_rollout": {
+    "enabled": true,
+    "rollout_percentage": 100.0,
+    "feature_state_value": {
+      "type": "string",
+      "value": "control"
+    },
+    "multivariate_feature_state_values": [
+      {
+        "multivariate_feature_option": 48,
+        "percentage_allocation": 50.0
+      }
+    ],
+    "audience": {
+      "match": "any",
+      "segments": []
+    }
+  },
+  "created_at": "2026-11-29T11:00:22.686785Z",
+  "updated_at": "2026-11-29T11:00:22.792668Z",
+  "started_at": "2026-11-29T11:00:22.791417Z",
+  "ended_at": null
+}

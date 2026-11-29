@@ -1,0 +1,30 @@
+{
+  "feature": "gt_20261129_110020_reference",
+  "experiment_id": 55,
+  "1_running_before_any_change": {
+    "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=50.0'": 91,
+    "variant='control' value='control' enabled=True reason='TARGETING_MATCH; segment=experiment-55-rollout'": 109
+  },
+  "2_patch_rollout_to_winner_100_status": 200,
+  "2_after_patch": {
+    "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=100.0'": 200
+  },
+  "3_complete_status": 200,
+  "3_after_complete": {
+    "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=100.0'": 200
+  },
+  "4_patch_rollout_after_complete": {
+    "status": 400,
+    "body": [
+      "Cannot change the rollout of a completed experiment."
+    ]
+  },
+  "5_delete_system_override": {
+    "status": 409,
+    "body": {
+      "code": "system_segment_modification",
+      "message": "System segments and their overrides can't be changed directly. Change this one through experiment instead."
+    }
+  },
+  "serves_winner_to_everyone": true
+}

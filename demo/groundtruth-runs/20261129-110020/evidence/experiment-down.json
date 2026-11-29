@@ -1,0 +1,57 @@
+{
+  "id": 49,
+  "feature": {
+    "id": 49,
+    "name": "gt_20261129_110020_down",
+    "type": "MULTIVARIATE",
+    "initial_value": "control",
+    "multivariate_options": [
+      {
+        "id": 49,
+        "uuid": "0f436579-f68d-48e7-838d-df96c8c830fe",
+        "type": "unicode",
+        "integer_value": null,
+        "string_value": "treatment",
+        "boolean_value": null,
+        "default_percentage_allocation": 0.0,
+        "key": "treatment"
+      }
+    ]
+  },
+  "name": "groundtruth 20261129-110020 Lower-is-better primary, real improvement",
+  "hypothesis": "ground truth: primary `checkout_error` (direction: down) 10% -> 6%: a real improvement",
+  "status": "running",
+  "metrics": [
+    {
+      "id": 88,
+      "metric": 5,
+      "metric_name": "checkout_error",
+      "aggregation": "occurrence",
+      "direction": "down",
+      "expected_direction": "decrease",
+      "created_at": "2026-11-29T11:00:22.891673Z"
+    }
+  ],
+  "experiment_rollout": {
+    "enabled": true,
+    "rollout_percentage": 100.0,
+    "feature_state_value": {
+      "type": "string",
+      "value": "control"
+    },
+    "multivariate_feature_state_values": [
+      {
+        "multivariate_feature_option": 49,
+        "percentage_allocation": 50.0
+      }
+    ],
+    "audience": {
+      "match": "any",
+      "segments": []
+    }
+  },
+  "created_at": "2026-11-29T11:00:22.891062Z",
+  "updated_at": "2026-11-29T11:00:22.987795Z",
+  "started_at": "2026-11-29T11:00:22.986605Z",
+  "ended_at": null
+}

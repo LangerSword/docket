@@ -1,0 +1,6 @@
+# Generated secrets and data. Never commit.
+.env
+.env.tmp
+.env.*
+!.env.example
+backups/

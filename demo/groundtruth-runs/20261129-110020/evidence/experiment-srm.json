@@ -1,0 +1,66 @@
+{
+  "id": 46,
+  "feature": {
+    "id": 46,
+    "name": "gt_20261129_110020_srm",
+    "type": "MULTIVARIATE",
+    "initial_value": "control",
+    "multivariate_options": [
+      {
+        "id": 46,
+        "uuid": "9b4c1579-06d1-471d-bacb-44729547f610",
+        "type": "unicode",
+        "integer_value": null,
+        "string_value": "treatment",
+        "boolean_value": null,
+        "default_percentage_allocation": 0.0,
+        "key": "treatment"
+      }
+    ]
+  },
+  "name": "groundtruth 20261129-110020 Lost exposures (SRM)",
+  "hypothesis": "ground truth: true effect none, but 30% of treatment exposures never reach Flagsmith",
+  "status": "running",
+  "metrics": [
+    {
+      "id": 82,
+      "metric": 1,
+      "metric_name": "purchase_completed",
+      "aggregation": "occurrence",
+      "direction": "up",
+      "expected_direction": "increase",
+      "created_at": "2026-11-29T11:00:22.282586Z"
+    },
+    {
+      "id": 83,
+      "metric": 2,
+      "metric_name": "refund_requested",
+      "aggregation": "occurrence",
+      "direction": "down",
+      "expected_direction": "not_increase",
+      "created_at": "2026-11-29T11:00:22.282596Z"
+    }
+  ],
+  "experiment_rollout": {
+    "enabled": true,
+    "rollout_percentage": 100.0,
+    "feature_state_value": {
+      "type": "string",
+      "value": "control"
+    },
+    "multivariate_feature_state_values": [
+      {
+        "multivariate_feature_option": 46,
+        "percentage_allocation": 50.0
+      }
+    ],
+    "audience": {
+      "match": "any",
+      "segments": []
+    }
+  },
+  "created_at": "2026-11-29T11:00:22.281952Z",
+  "updated_at": "2026-11-29T11:00:22.386478Z",
+  "started_at": "2026-11-29T11:00:22.385061Z",
+  "ended_at": null
+}

@@ -11,13 +11,16 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import __version__
 from .attest import sign_record, verify_record
 from .checks import run_audit, summarise
 from .client import ApiError, Flagsmith
+from .launch import launch_app, launch_tui
+from .install import cmd_doctor, cmd_install
 from .ledger import append as ledger_append, read as ledger_read, verify_all as ledger_verify_all
 from .report import render
 from .release import (evaluate, load_release, plan_mutations, print_result, record, ship_plan, write_record)
-from .rules import EXIT_CODES, RuleConfig, decide, weights_from_experiment
+from .rules import EXIT_CODES, RuleConfig, decide, primary_metric_id, weights_from_experiment
 
 
 def load_config(path: Path | None) -> tuple[dict, RuleConfig]:
@@ -31,6 +34,7 @@ def load_config(path: Path | None) -> tuple[dict, RuleConfig]:
         c_min=int(rule.get("c_min", 5)),
         win_threshold=float(rule.get("win_threshold", 0.95)),
         expected_direction=rule.get("expected_direction", "increase"),
+        primary_metric_id=rule.get("primary_metric_id"),
         weights={k: float(v) for k, v in (rule.get("weights") or {}).items()},
         guardrails=rule.get("guardrails") or [],
     )
@@ -82,11 +86,15 @@ def cmd_audit(args, cfg: RuleConfig) -> int:
 
 def decide_with_client(client: Flagsmith, env: str, experiment: int, cfg: RuleConfig):
     """Decide against the latest stored snapshot, deriving the split if needed."""
-    if not cfg.weights:
-        try:
-            cfg = replace(cfg, weights=weights_from_experiment(client.experiment(env, experiment)))
-        except ApiError:
-            pass
+    try:
+        exp = client.experiment(env, experiment)
+    except ApiError:
+        exp = None
+    if exp is not None:
+        if not cfg.weights:
+            cfg = replace(cfg, weights=weights_from_experiment(exp))
+        if cfg.primary_metric_id is None:
+            cfg = replace(cfg, primary_metric_id=primary_metric_id(exp))
     return decide(client.results(env, experiment), cfg)
 
 
@@ -137,8 +145,9 @@ def cmd_ship(args, cfg: RuleConfig) -> int:
         print(f"REFUSING: winner {winner!r} does not map to a variation option")
         return 3
     state = client.feature_state(args.env, fid)
-    client.complete_experiment(args.env, args.experiment)
     value = match.get("string_value") or winner
+    client.set_rollout(args.env, args.experiment, match["id"], value)  # first: it cannot be edited after complete
+    client.complete_experiment(args.env, args.experiment)
     client.set_winner(args.env, state["id"], winner, match["id"], value)
 
     record = {
@@ -384,13 +393,55 @@ def cmd_report(args, cfg: RuleConfig) -> int:
     return 2 if any(c.status == "block" for c in checks) else 0
 
 
+# Top-level options that take a value, so the command word can be found after them.
+_VALUE_OPTIONS = {"--base", "--token", "--config"}
+
+
+def launcher_target(argv: list[str]) -> tuple[str | None, list[str]]:
+    """Which program, if any, `docket <argv>` hands the terminal to, and the arguments it gets.
+
+    No arguments opens the TUI, `tui` and `app` name the TUI and the desktop app, and everything else
+    is the CLI. The words are matched before argparse because argparse cannot pass `--flag value`
+    through a subcommand cleanly.
+    """
+    if not argv:
+        return "tui", []
+    i = 0
+    while i < len(argv):
+        token = argv[i]
+        if token in _VALUE_OPTIONS:
+            i += 2
+            continue
+        if token.startswith("-"):
+            i += 1
+            continue
+        return (token, argv[i + 1:]) if token in {"tui", "app"} else (None, [])
+    return None, []
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    target, rest = launcher_target(argv)
+    if target == "tui":
+        return launch_tui(rest)
+    if target == "app":
+        return launch_app(rest)
     p = argparse.ArgumentParser(prog="docket", description="Experiment lifecycle control for Flagsmith")
     p.add_argument("--base", help="Flagsmith base URL (default: docket.toml, $DOCKET_BASE, localhost:8000)")
     p.add_argument("--token", help="API token (default $DOCKET_TOKEN)")
     p.add_argument("--config", type=Path, default=Path("docket.toml"))
-    p.add_argument("--version", action="version", version="docket 0.1.0")
+    p.add_argument("--version", action="version", version=f"docket {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
+    # Listed so `docket --help` shows them; main() hands both off before argparse runs.
+    sub.add_parser("tui", help="open the terminal UI (also: `docket` with no arguments)")
+    sub.add_parser("app", help="open the desktop app")
+
+    sp_install = sub.add_parser("install", help="add the desktop app to the application menu (Linux)")
+    sp_install.add_argument("--prefix", help="install under PREFIX/share (default ~/.local)")
+    sp_install.add_argument("--uninstall", action="store_true", help="remove the menu entry and icon")
+    sp_install.set_defaults(func=cmd_install)
+    sp_doctor = sub.add_parser("doctor", help="show what is installed, where, and which versions")
+    sp_doctor.set_defaults(func=cmd_doctor)
 
     def add_common(sp, need_experiment: bool = True):
         sp.add_argument("--env", help="environment key (default: docket.toml)")

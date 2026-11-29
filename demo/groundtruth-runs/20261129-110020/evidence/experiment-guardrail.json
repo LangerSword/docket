@@ -1,0 +1,66 @@
+{
+  "id": 42,
+  "feature": {
+    "id": 42,
+    "name": "gt_20261129_110020_guardrail",
+    "type": "MULTIVARIATE",
+    "initial_value": "control",
+    "multivariate_options": [
+      {
+        "id": 42,
+        "uuid": "70ea7c97-4e19-4765-91fa-41decdb42748",
+        "type": "unicode",
+        "integer_value": null,
+        "string_value": "treatment",
+        "boolean_value": null,
+        "default_percentage_allocation": 0.0,
+        "key": "treatment"
+      }
+    ]
+  },
+  "name": "groundtruth 20261129-110020 Lift with refund regression",
+  "hypothesis": "ground truth: 10% -> 18% purchases, but refunds 2.0% -> 10.0%",
+  "status": "running",
+  "metrics": [
+    {
+      "id": 75,
+      "metric": 1,
+      "metric_name": "purchase_completed",
+      "aggregation": "occurrence",
+      "direction": "up",
+      "expected_direction": "increase",
+      "created_at": "2026-11-29T11:00:21.407312Z"
+    },
+    {
+      "id": 76,
+      "metric": 2,
+      "metric_name": "refund_requested",
+      "aggregation": "occurrence",
+      "direction": "down",
+      "expected_direction": "not_increase",
+      "created_at": "2026-11-29T11:00:21.407321Z"
+    }
+  ],
+  "experiment_rollout": {
+    "enabled": true,
+    "rollout_percentage": 100.0,
+    "feature_state_value": {
+      "type": "string",
+      "value": "control"
+    },
+    "multivariate_feature_state_values": [
+      {
+        "multivariate_feature_option": 42,
+        "percentage_allocation": 50.0
+      }
+    ],
+    "audience": {
+      "match": "any",
+      "segments": []
+    }
+  },
+  "created_at": "2026-11-29T11:00:21.406816Z",
+  "updated_at": "2026-11-29T11:00:21.512832Z",
+  "started_at": "2026-11-29T11:00:21.510687Z",
+  "ended_at": null
+}

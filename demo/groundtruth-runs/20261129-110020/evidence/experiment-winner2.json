@@ -1,0 +1,66 @@
+{
+  "id": 41,
+  "feature": {
+    "id": 41,
+    "name": "gt_20261129_110020_winner2",
+    "type": "MULTIVARIATE",
+    "initial_value": "control",
+    "multivariate_options": [
+      {
+        "id": 41,
+        "uuid": "154c6b0f-e25f-4504-988b-24f9e9cb6caf",
+        "type": "unicode",
+        "integer_value": null,
+        "string_value": "bold-cta-v2",
+        "boolean_value": null,
+        "default_percentage_allocation": 0.0,
+        "key": "bold_cta"
+      }
+    ]
+  },
+  "name": "groundtruth 20261129-110020 Second real lift (reserved, never shipped)",
+  "hypothesis": "ground truth: same recipe as `lift`: 10% -> 15%, refunds unchanged; left running for a human to ship",
+  "status": "running",
+  "metrics": [
+    {
+      "id": 73,
+      "metric": 1,
+      "metric_name": "purchase_completed",
+      "aggregation": "occurrence",
+      "direction": "up",
+      "expected_direction": "increase",
+      "created_at": "2026-11-29T11:00:21.212334Z"
+    },
+    {
+      "id": 74,
+      "metric": 2,
+      "metric_name": "refund_requested",
+      "aggregation": "occurrence",
+      "direction": "down",
+      "expected_direction": "not_increase",
+      "created_at": "2026-11-29T11:00:21.212343Z"
+    }
+  ],
+  "experiment_rollout": {
+    "enabled": true,
+    "rollout_percentage": 100.0,
+    "feature_state_value": {
+      "type": "string",
+      "value": "control"
+    },
+    "multivariate_feature_state_values": [
+      {
+        "multivariate_feature_option": 41,
+        "percentage_allocation": 50.0
+      }
+    ],
+    "audience": {
+      "match": "any",
+      "segments": []
+    }
+  },
+  "created_at": "2026-11-29T11:00:21.211814Z",
+  "updated_at": "2026-11-29T11:00:21.308388Z",
+  "started_at": "2026-11-29T11:00:21.306929Z",
+  "ended_at": null
+}

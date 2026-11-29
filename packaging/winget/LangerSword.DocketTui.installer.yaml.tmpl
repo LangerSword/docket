@@ -1,0 +1,13 @@
+PackageIdentifier: LangerSword.DocketTui
+PackageVersion: {{VERSION}}
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: docket-tui_{{VERSION}}_windows_amd64\docket-tui.exe
+    PortableCommandAlias: docket-tui
+Installers:
+  - Architecture: x64
+    InstallerUrl: {{TUI_windows_amd64_URL}}
+    InstallerSha256: {{TUI_windows_amd64_SHA}}
+ManifestType: installer
+ManifestVersion: 1.6.0

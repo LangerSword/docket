@@ -1,0 +1,39 @@
+{
+  "experiment_id": 41,
+  "feature_name": "gt_20261129_110020_winner2",
+  "feature_id": 41,
+  "environment_key": "Jc7zcfvtaQAsZkD3hAEECY",
+  "project_id": 1,
+  "base_url": "http://localhost:8100",
+  "treatment_key": "bold_cta",
+  "treatment_value": "bold-cta-v2",
+  "docket_toml": "/home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.toml",
+  "docket_release_toml": "/home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.release.toml",
+  "gate": {
+    "state": "winner",
+    "exit": 0
+  },
+  "audit_exit": 0,
+  "release_check": {
+    "exit": 0,
+    "state": "cleared"
+  },
+  "results_as_of": "2026-11-29T11:11:39.269047Z",
+  "results_is_final": false,
+  "experiment_status_now": "running",
+  "untouched_since_gate": true,
+  "credentials_file": "/home/lakshaya/projects/docket/deploy/flagsmith/.env",
+  "credential_keys": [
+    "FLAGSMITH_ADMIN_EMAIL",
+    "FLAGSMITH_ADMIN_PASSWORD"
+  ],
+  "signing_key_file": "/home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/signing.key",
+  "signed_record": "demo/groundtruth-runs/20261129-110020/record.json",
+  "how_to_ship_fish": [
+    "set -gx DOCKET_TOKEN (python3 deploy/flagsmith/setup.py token 2>/dev/null)",
+    "python3 -m docket.cli --config /home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.toml gate",
+    "python3 -m docket.cli --config /home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.release.toml release check",
+    "python3 -m docket.cli --config /home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.toml ship --confirm"
+  ],
+  "note": "results are the stored snapshot from the single refresh after traffic; `docket audit` WARNs once it is older than 30 minutes, and POST .../results/refresh/ re-reads the same data (Flagsmith allows one refresh per 5 minutes)"
+}

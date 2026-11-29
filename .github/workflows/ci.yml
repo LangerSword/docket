@@ -26,3 +26,31 @@ jobs:
           python -m pip install -e . pytest
       - name: Test
         run: python -m pytest tests -q
+
+  packaging:
+    # A release is never rehearsed for the first time on a tag: build every artifact the Linux
+    # runner can make, check each one, and install them with the real installer.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tui/go.mod
+          cache-dependency-path: tui/go.sum
+      - uses: astral-sh/setup-uv@v5
+      - name: Build
+        run: python scripts/release.py build --skip-desktop --out dist/release
+      - name: Verify
+        run: python scripts/release.py verify dist/release
+      - name: Install from the build with install.sh
+        run: |
+          python -m http.server 8077 --bind 127.0.0.1 --directory dist/release >/dev/null 2>&1 &
+          sleep 1
+          sh install.sh --components cli,tui --version "$(cat VERSION)" --base-url http://127.0.0.1:8077 --prefix "$RUNNER_TEMP/docket"
+          "$RUNNER_TEMP/docket/bin/docket" --version
+          "$RUNNER_TEMP/docket/bin/docket-tui" --version
+      - name: Shell scripts are clean
+        run: shellcheck -s sh install.sh packaging/rpm/build.sh

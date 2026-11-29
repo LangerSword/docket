@@ -1,0 +1,66 @@
+{
+  "id": 39,
+  "feature": {
+    "id": 39,
+    "name": "gt_20261129_110020_aa",
+    "type": "MULTIVARIATE",
+    "initial_value": "control",
+    "multivariate_options": [
+      {
+        "id": 39,
+        "uuid": "903c0b92-fa9f-4551-81e4-9cc8130a2a88",
+        "type": "unicode",
+        "integer_value": null,
+        "string_value": "treatment",
+        "boolean_value": null,
+        "default_percentage_allocation": 0.0,
+        "key": "treatment"
+      }
+    ]
+  },
+  "name": "groundtruth 20261129-110020 A/A",
+  "hypothesis": "ground truth: no effect: both arms convert at 10.0%, refunds 2.0%",
+  "status": "running",
+  "metrics": [
+    {
+      "id": 69,
+      "metric": 1,
+      "metric_name": "purchase_completed",
+      "aggregation": "occurrence",
+      "direction": "up",
+      "expected_direction": "increase",
+      "created_at": "2026-11-29T11:00:20.685648Z"
+    },
+    {
+      "id": 70,
+      "metric": 2,
+      "metric_name": "refund_requested",
+      "aggregation": "occurrence",
+      "direction": "down",
+      "expected_direction": "not_increase",
+      "created_at": "2026-11-29T11:00:20.685661Z"
+    }
+  ],
+  "experiment_rollout": {
+    "enabled": true,
+    "rollout_percentage": 100.0,
+    "feature_state_value": {
+      "type": "string",
+      "value": "control"
+    },
+    "multivariate_feature_state_values": [
+      {
+        "multivariate_feature_option": 39,
+        "percentage_allocation": 50.0
+      }
+    ],
+    "audience": {
+      "match": "any",
+      "segments": []
+    }
+  },
+  "created_at": "2026-11-29T11:00:20.684855Z",
+  "updated_at": "2026-11-29T11:00:20.804276Z",
+  "started_at": "2026-11-29T11:00:20.801532Z",
+  "ended_at": null
+}

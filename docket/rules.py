@@ -88,6 +88,9 @@ class RuleConfig:
     weights: dict[str, float] = field(default_factory=dict)  # configured split, optional
     guardrails: list[dict[str, Any]] = field(default_factory=list)
     srm_alpha: float = 0.001
+    # The metric the decision is about. Flagsmith lists results from an unordered query, so "the first
+    # row" is whatever Postgres returned; the experiment's first declared metric is the primary.
+    primary_metric_id: int | None = None
 
 
 def chi_square_p(observed: list[int], weights: list[float]) -> float | None:
@@ -144,11 +147,27 @@ def weights_from_experiment(exp: dict) -> dict[str, float]:
     return shares
 
 
-def _primary_metric(payload: dict) -> dict:
+def primary_metric_id(experiment: dict | None) -> int | None:
+    """The experiment's declared primary metric: the first one it lists."""
+    for row in (experiment or {}).get("metrics") or []:
+        try:
+            return int(row.get("metric"))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return None
+
+
+def _primary_metric(payload: dict, primary_id: int | None = None) -> dict:
     metrics = payload.get("metrics") or []
     if not metrics:
         raise ValueError("results payload has no metrics")
-    return metrics[0]
+    if primary_id is None:
+        return metrics[0]
+    for row in metrics:
+        if row.get("metric_id") == primary_id:
+            return row
+    raise ValueError(f"the experiment's primary metric {primary_id} has no results yet; "
+                     "deciding on a different metric would be a guess")
 
 
 def decide(payload: dict, cfg: RuleConfig | None = None) -> Decision:
@@ -167,14 +186,16 @@ def decide(payload: dict, cfg: RuleConfig | None = None) -> Decision:
                        as_of=as_of, exit_code=EXIT_CODES[State.UNREACHABLE])
 
     try:
-        metric = _primary_metric(body)
+        metric = _primary_metric(body, cfg.primary_metric_id)
     except ValueError as e:
         return Decision(State.BROKEN, [str(e)], as_of=as_of,
                        exit_code=EXIT_CODES[State.BROKEN])
 
     arms = {k: Arm(k, int(v.get("n", 0)), float(v.get("sum", 0.0)))
             for k, v in (metric.get("variants") or {}).items()}
-    inference = {k: Inference(**{f: v.get(f) for f in ("lift", "ci_low", "ci_high", "chance_to_win")})
+    # A variant with no data yet comes back as `null`, not as an empty object. That is a state to
+    # report (collecting, or no inference yet), never a crash.
+    inference = {k: Inference(**{f: (v or {}).get(f) for f in ("lift", "ci_low", "ci_high", "chance_to_win")})
                  for k, v in (metric.get("inference") or {}).items()}
     if not arms:
         return Decision(State.BROKEN, ["no exposures recorded on any arm; instrumentation is not firing"],
@@ -234,7 +255,10 @@ def decide(payload: dict, cfg: RuleConfig | None = None) -> Decision:
     def effective_chance(inf: Inference) -> float | None:
         if inf.chance_to_win is None:
             return None
-        return inf.chance_to_win if cfg.expected_direction == "increase" else 1.0 - inf.chance_to_win
+        # Flagsmith's chance_to_win is already "the chance the treatment is better" for the metric's own
+        # direction (observed live: a lower-is-better metric, lift -31%, chance_to_win 0.9998). Flipping it
+        # for "decrease" counted the direction twice and called a real improvement `losing`.
+        return inf.chance_to_win
 
     ranked = sorted(
         ((k, effective_chance(v or Inference())) for k, v in treatments.items()),

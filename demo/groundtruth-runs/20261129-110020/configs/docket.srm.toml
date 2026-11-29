@@ -1,0 +1,18 @@
+[flagsmith]
+base = "http://localhost:8100"
+environment = "Jc7zcfvtaQAsZkD3hAEECY"
+
+[experiment]
+id = 46
+dashboard = "http://localhost:8100"
+project = 1
+
+[rule]
+n_min = 50
+c_min = 5
+win_threshold = 0.95
+expected_direction = "increase"
+weights = { control = 50, treatment = 50 }
+guardrails = [
+  { metric_id = 2, name = "refund_requested", expected_direction = "not_increase", tolerance = 0.0 },
+]

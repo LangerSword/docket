@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 
 from .client import ApiError, Flagsmith
-from .rules import RuleConfig, Decision, decide, weights_from_experiment
+from .rules import RuleConfig, Decision, decide, primary_metric_id, weights_from_experiment
 
 
 @dataclass
@@ -171,6 +171,8 @@ def run_audit(client: Flagsmith, env_key: str, experiment_id: int,
     try:
         if not cfg.weights:
             cfg = replace(cfg, weights=weights_from_experiment(exp))
+        if cfg.primary_metric_id is None:
+            cfg = replace(cfg, primary_metric_id=primary_metric_id(exp))
         payload = client.results(env_key, experiment_id)
         docket = decide(payload, cfg)
         age = _age_minutes((payload.get("results") or {}).get("as_of"))

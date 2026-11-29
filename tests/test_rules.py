@@ -126,8 +126,10 @@ class StateTest(unittest.TestCase):
         self.assertEqual(v.state, State.INCONCLUSIVE)
 
     def test_decrease_direction(self):
+        # Flagsmith's chance_to_win is already direction-aware: a -20% lift on a lower-is-better metric
+        # is an improvement, so the chance the treatment is better is high (observed live: 0.9998).
         p = payload({"control": (500, 500), "red": (500, 400)},
-                    {"red": {"lift": -0.2, "ci_low": -0.35, "ci_high": -0.05, "chance_to_win": 0.01}})
+                    {"red": {"lift": -0.2, "ci_low": -0.35, "ci_high": -0.05, "chance_to_win": 0.99}})
         v = decide(p, RuleConfig(expected_direction="decrease"))
         self.assertEqual(v.state, State.WINNER)
 

@@ -1,0 +1,53 @@
+# Maintainer: Lakshaya Sharma <lakshya@langersword.in>
+# Rendered by scripts/release.py from the release's SHA256SUMS. Do not edit the digests by hand.
+#
+# Two packages from the prebuilt release archives:
+#   docket-bin          the docket command and docket-tui
+#   docket-desktop-bin  the native desktop window
+pkgbase=docket-bin
+pkgname=(docket-bin docket-desktop-bin)
+pkgver={{VERSION}}
+pkgrel=1
+pkgdesc="Release decisions for Flagsmith experiments (prebuilt)"
+arch=(x86_64)
+url="{{HOMEPAGE}}"
+license=(MIT)
+options=(!strip !debug)
+
+_base="{{BASE}}"
+source=("docket_${pkgver}.pyz::${_base}/docket_${pkgver}.pyz"
+        "docket-tui_${pkgver}_linux_amd64.tar.gz::${_base}/docket-tui_${pkgver}_linux_amd64.tar.gz"
+        "docket-desktop_${pkgver}_linux_amd64.tar.gz::${_base}/docket-desktop_${pkgver}_linux_amd64.tar.gz")
+noextract=("docket_${pkgver}.pyz")
+sha256sums=('{{PYZ_SHA}}'
+            '{{TUI_linux_amd64_SHA}}'
+            '{{DESKTOP_linux_amd64_SHA}}')
+
+package_docket-bin() {
+  pkgdesc="Release decisions for Flagsmith experiments: the docket command and docket-tui (prebuilt)"
+  depends=(python)
+  provides=(docket docket-tui)
+  conflicts=(docket)
+
+  install -Dm755 "$srcdir/docket_${pkgver}.pyz" "$pkgdir/usr/bin/docket"
+  install -Dm755 "$srcdir/docket-tui_${pkgver}_linux_amd64/docket-tui" "$pkgdir/usr/bin/docket-tui"
+  install -Dm644 "$srcdir/docket-tui_${pkgver}_linux_amd64/LICENSE" "$pkgdir/usr/share/licenses/docket-bin/LICENSE"
+}
+
+package_docket-desktop-bin() {
+  pkgdesc="Docket as a native desktop window (prebuilt)"
+  depends=(libxkbcommon libglvnd)
+  optdepends=('docket-bin: the docket command'
+              'wayland: run in a Wayland session'
+              'libx11: run in an X11 session'
+              'libxcursor: cursors under X11'
+              'libxi: input under X11')
+  provides=(docket-desktop)
+  conflicts=(docket-desktop)
+
+  local d="$srcdir/docket-desktop_${pkgver}_linux_amd64"
+  install -Dm755 "$d/docket-desktop" "$pkgdir/usr/bin/docket-desktop"
+  install -Dm644 "$d/in.langersword.Docket.desktop" "$pkgdir/usr/share/applications/in.langersword.Docket.desktop"
+  install -Dm644 "$d/in.langersword.Docket.png" "$pkgdir/usr/share/icons/hicolor/512x512/apps/in.langersword.Docket.png"
+  install -Dm644 "$d/LICENSE" "$pkgdir/usr/share/licenses/docket-desktop-bin/LICENSE"
+}

@@ -1,0 +1,38 @@
+{
+  "version": "{{VERSION}}",
+  "description": "Docket terminal release room for Flagsmith experiments",
+  "homepage": "{{HOMEPAGE}}",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "{{TUI_windows_amd64_URL}}",
+      "hash": "{{TUI_windows_amd64_SHA}}",
+      "extract_dir": "docket-tui_{{VERSION}}_windows_amd64"
+    },
+    "arm64": {
+      "url": "{{TUI_windows_arm64_URL}}",
+      "hash": "{{TUI_windows_arm64_SHA}}",
+      "extract_dir": "docket-tui_{{VERSION}}_windows_arm64"
+    }
+  },
+  "bin": "docket-tui.exe",
+  "checkver": {
+    "github": "https://github.com/{{REPO}}"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/{{REPO}}/releases/download/v$version/docket-tui_$version_windows_amd64.zip",
+        "extract_dir": "docket-tui_$version_windows_amd64"
+      },
+      "arm64": {
+        "url": "https://github.com/{{REPO}}/releases/download/v$version/docket-tui_$version_windows_arm64.zip",
+        "extract_dir": "docket-tui_$version_windows_arm64"
+      }
+    },
+    "hash": {
+      "url": "https://github.com/{{REPO}}/releases/download/v$version/SHA256SUMS",
+      "regex": "$sha256\\s+$basename"
+    }
+  }
+}

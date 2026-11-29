@@ -86,6 +86,7 @@ class FakeClient:
     def __init__(self) -> None:
         self.completed: list[int] = []
         self.winners: list[tuple[int, str, str]] = []
+        self.calls: list[tuple[str, int]] = []  # the order writes happen in
 
     def experiment(self, env_key: str, experiment_id: int) -> dict:
         return {
@@ -99,7 +100,12 @@ class FakeClient:
     def feature_state(self, env_key: str, feature_id: int) -> dict:
         return {"id": 99, "feature": feature_id}
 
+    def set_rollout(self, env_key: str, experiment_id: int, winner_option_id: int, winner_value: str) -> dict:
+        self.calls.append(("rollout", experiment_id))
+        return {}
+
     def complete_experiment(self, env_key: str, experiment_id: int) -> dict:
+        self.calls.append(("complete", experiment_id))
         self.completed.append(experiment_id)
         return {"status": "completed"}
 
@@ -137,3 +143,14 @@ class MutationPlanTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ShipOrderTest(unittest.TestCase):
+    def test_each_experiment_is_rolled_out_before_it_is_completed(self):
+        """A running experiment's rollout outranks the default feature state and cannot be edited after
+        complete, so the rollout write must come first, for every experiment in the docket."""
+        from docket.release import ship_plan
+
+        client = FakeClient()
+        plan = [{"experiment": e, "feature_state": 99, "winner": "red", "option": 11, "value": "red"} for e in (1, 2)]
+        ship_plan(client, "env", plan)
+        self.assertEqual(client.calls, [("rollout", 1), ("complete", 1), ("rollout", 2), ("complete", 2)])

@@ -1,0 +1,18 @@
+cask "docket-desktop" do
+  arch arm: "arm64", intel: "amd64"
+
+  version "{{VERSION}}"
+  sha256 arm:   "{{DESKTOP_darwin_arm64_SHA}}",
+         intel: "{{DESKTOP_darwin_amd64_SHA}}"
+
+  url "{{BASE}}/docket-desktop_#{version}_darwin_#{arch}.tar.gz"
+  name "Docket"
+  desc "Native desktop release room for Flagsmith experiments"
+  homepage "{{HOMEPAGE}}"
+
+  # A plain executable, not a signed .app bundle: the first launch from Finder needs a right-click
+  # and Open. Running `docket-desktop` from a terminal has no such prompt.
+  binary "docket-desktop_#{version}_darwin_#{arch}/docket-desktop"
+
+  zap trash: "~/Library/Application Support/in.langersword.Docket"
+end

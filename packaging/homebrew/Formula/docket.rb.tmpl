@@ -1,0 +1,46 @@
+class Docket < Formula
+  desc "Release decisions for Flagsmith experiments: the CLI and the terminal UI"
+  homepage "{{HOMEPAGE}}"
+  version "{{VERSION}}"
+  license "MIT"
+
+  on_macos do
+    on_arm do
+      url "{{TUI_darwin_arm64_URL}}"
+      sha256 "{{TUI_darwin_arm64_SHA}}"
+    end
+    on_intel do
+      url "{{TUI_darwin_amd64_URL}}"
+      sha256 "{{TUI_darwin_amd64_SHA}}"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "{{TUI_linux_arm64_URL}}"
+      sha256 "{{TUI_linux_arm64_SHA}}"
+    end
+    on_intel do
+      url "{{TUI_linux_amd64_URL}}"
+      sha256 "{{TUI_linux_amd64_SHA}}"
+    end
+  end
+
+  # The CLI is one file that runs on any Python 3.11 or newer.
+  resource "cli" do
+    url "{{PYZ_URL}}"
+    sha256 "{{PYZ_SHA}}"
+  end
+
+  depends_on "python@3.12"
+
+  def install
+    bin.install "docket-tui"
+    resource("cli").stage { bin.install "docket_{{VERSION}}.pyz" => "docket" }
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/docket-tui --version")
+    assert_match version.to_s, shell_output("#{bin}/docket --version")
+  end
+end

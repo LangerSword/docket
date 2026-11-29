@@ -1,0 +1,43 @@
+[flagsmith]
+base = "http://localhost:8100"
+environment = "Jc7zcfvtaQAsZkD3hAEECY"
+
+[release]
+name = "gt-20261129-110020"
+require_signature = false
+
+[[experiment]]
+id = 39
+label = "A/A"
+n_min = 50
+c_min = 5
+win_threshold = 0.95
+expected_direction = "increase"
+weights = { control = 50, treatment = 50 }
+guardrails = [
+  { metric_id = 2, name = "refund_requested", expected_direction = "not_increase", tolerance = 0.0 },
+]
+
+[[experiment]]
+id = 40
+label = "A/B real lift"
+n_min = 50
+c_min = 5
+win_threshold = 0.95
+expected_direction = "increase"
+weights = { control = 50, bold_cta = 50 }
+guardrails = [
+  { metric_id = 2, name = "refund_requested", expected_direction = "not_increase", tolerance = 0.0 },
+]
+
+[[experiment]]
+id = 42
+label = "Lift with refund regression"
+n_min = 50
+c_min = 5
+win_threshold = 0.95
+expected_direction = "increase"
+weights = { control = 50, treatment = 50 }
+guardrails = [
+  { metric_id = 2, name = "refund_requested", expected_direction = "not_increase", tolerance = 0.0 },
+]

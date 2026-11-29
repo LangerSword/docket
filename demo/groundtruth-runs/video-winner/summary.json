@@ -1,0 +1,84 @@
+{
+  "run_id": "20261129-153737",
+  "base": "http://localhost:8100",
+  "environment_key": "Jc7zcfvtaQAsZkD3hAEECY",
+  "rows": [
+    {
+      "key": "winner2",
+      "title": "Second real lift (reserved, never shipped)",
+      "core": true,
+      "experiment": 62,
+      "feature": "gt_20261129_153737_winner2",
+      "truth": "same recipe as `lift`: 10% -> 15%, refunds unchanged; left running for a human to ship",
+      "users": 6000,
+      "sent_per_arm": "bold_cta=2965/control=3035",
+      "flagsmith_per_arm": "bold_cta=2965/control=3035",
+      "gate_state": "winner",
+      "gate_exit": 0,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": 0.44780699755404657,
+      "ci_low": 0.2582810743335453,
+      "ci_high": 0.6373329207745478,
+      "chance_to_win": 0.9999981800649368,
+      "time_to_results_s": 0.54,
+      "reconciled": true,
+      "expected": "winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    }
+  ],
+  "release": {},
+  "refusals": {
+    "outcomes": {},
+    "flagsmith_unchanged": true
+  },
+  "ship": {},
+  "independent": null,
+  "reserved": {
+    "experiment_id": 62,
+    "feature_name": "gt_20261129_153737_winner2",
+    "feature_id": 62,
+    "environment_key": "Jc7zcfvtaQAsZkD3hAEECY",
+    "project_id": 1,
+    "base_url": "http://localhost:8100",
+    "treatment_key": "bold_cta",
+    "treatment_value": "bold-cta-v2",
+    "docket_toml": "demo/groundtruth-runs/video-winner/reserved/docket.toml",
+    "docket_release_toml": "demo/groundtruth-runs/video-winner/reserved/docket.release.toml",
+    "gate": {
+      "state": "winner",
+      "exit": 0
+    },
+    "audit_exit": 0,
+    "release_check": {
+      "exit": 0,
+      "state": "cleared"
+    },
+    "results_as_of": "2026-11-29T15:39:31.131721Z",
+    "results_is_final": false,
+    "experiment_status_now": "running",
+    "untouched_since_gate": true,
+    "credentials_file": "/home/lakshaya/projects/docket/deploy/flagsmith/.env",
+    "credential_keys": [
+      "FLAGSMITH_ADMIN_EMAIL",
+      "FLAGSMITH_ADMIN_PASSWORD"
+    ],
+    "signing_key_file": null,
+    "signed_record": null,
+    "how_to_ship_fish": [
+      "set -gx DOCKET_TOKEN (python3 deploy/flagsmith/setup.py token 2>/dev/null)",
+      "python3 -m docket.cli --config demo/groundtruth-runs/video-winner/reserved/docket.toml gate",
+      "python3 -m docket.cli --config demo/groundtruth-runs/video-winner/reserved/docket.release.toml release check",
+      "python3 -m docket.cli --config demo/groundtruth-runs/video-winner/reserved/docket.toml ship --confirm"
+    ],
+    "note": "results are the stored snapshot from the single refresh after traffic; `docket audit` WARNs once it is older than 30 minutes, and POST .../results/refresh/ re-reads the same data (Flagsmith allows one refresh per 5 minutes)"
+  },
+  "reference_ship": null,
+  "metric_ids": {
+    "purchase_completed": 1,
+    "refund_requested": 2
+  },
+  "seconds": 115.3
+}

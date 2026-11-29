@@ -1,0 +1,998 @@
+{
+  "run_id": "20261129-110020",
+  "base": "http://localhost:8100",
+  "environment_key": "Jc7zcfvtaQAsZkD3hAEECY",
+  "rows": [
+    {
+      "key": "aa",
+      "title": "A/A",
+      "core": true,
+      "experiment": 39,
+      "feature": "gt_20261129_110020_aa",
+      "truth": "no effect: both arms convert at 10.0%, refunds 2.0%",
+      "users": 6000,
+      "sent_per_arm": "control=2965/treatment=3035",
+      "flagsmith_per_arm": "control=2965/treatment=3035",
+      "gate_state": "inconclusive",
+      "gate_exit": 1,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": 0.10557141768337358,
+      "ci_low": -0.06281385823934063,
+      "ci_high": 0.27395669360608776,
+      "chance_to_win": 0.8904314425952826,
+      "time_to_results_s": 1.06,
+      "reconciled": true,
+      "expected": "not winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "lift",
+      "title": "A/B real lift",
+      "core": true,
+      "experiment": 40,
+      "feature": "gt_20261129_110020_lift",
+      "truth": "10% -> 15% (+50% relative), refunds unchanged at 2.0%",
+      "users": 6000,
+      "sent_per_arm": "bold_cta=2995/control=3005",
+      "flagsmith_per_arm": "bold_cta=2995/control=3005",
+      "gate_state": "winner",
+      "gate_exit": 0,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": 0.5084444393624077,
+      "ci_low": 0.2986045549482297,
+      "ci_high": 0.7182843237765857,
+      "chance_to_win": 0.9999989779518231,
+      "time_to_results_s": 0.55,
+      "reconciled": true,
+      "expected": "winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "winner2",
+      "title": "Second real lift (reserved, never shipped)",
+      "core": true,
+      "experiment": 41,
+      "feature": "gt_20261129_110020_winner2",
+      "truth": "same recipe as `lift`: 10% -> 15%, refunds unchanged; left running for a human to ship",
+      "users": 6000,
+      "sent_per_arm": "bold_cta=3003/control=2997",
+      "flagsmith_per_arm": "bold_cta=3003/control=2997",
+      "gate_state": "winner",
+      "gate_exit": 0,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": 0.4257171400028544,
+      "ci_low": 0.22846592267803834,
+      "ci_high": 0.6229683573276704,
+      "chance_to_win": 0.999988320071447,
+      "time_to_results_s": 1.06,
+      "reconciled": true,
+      "expected": "winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "guardrail",
+      "title": "Lift with refund regression",
+      "core": true,
+      "experiment": 42,
+      "feature": "gt_20261129_110020_guardrail",
+      "truth": "10% -> 18% purchases, but refunds 2.0% -> 10.0%",
+      "users": 6000,
+      "sent_per_arm": "control=3071/treatment=2929",
+      "flagsmith_per_arm": "control=3071/treatment=2929",
+      "gate_state": "guardrail",
+      "gate_exit": 2,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": 0.7540620685360664,
+      "ci_low": 0.5270889834505632,
+      "ci_high": 0.9810351536215696,
+      "chance_to_win": 0.9999999999627971,
+      "time_to_results_s": 0.55,
+      "reconciled": true,
+      "expected": "guardrail",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "keyless",
+      "title": "Mis-wired: keyless variation",
+      "core": true,
+      "experiment": 43,
+      "feature": "gt_20261129_110020_keyless",
+      "truth": "treatment variation has no key (real lift is planted underneath it)",
+      "users": 1200,
+      "sent_per_arm": "control=1200",
+      "flagsmith_per_arm": "control=1200",
+      "gate_state": "inconclusive",
+      "gate_exit": 1,
+      "audit_exit": 2,
+      "audit_blocks": [
+        "variant keys"
+      ],
+      "lift": null,
+      "ci_low": null,
+      "ci_high": null,
+      "chance_to_win": null,
+      "time_to_results_s": 0.55,
+      "reconciled": true,
+      "expected": "audit BLOCK on variant keys",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "typo",
+      "title": "Mis-wired: misspelled metric event",
+      "core": true,
+      "experiment": 44,
+      "feature": "gt_20261129_110020_typo",
+      "truth": "metric listens for `purchase_complete`, app sends `purchase_completed` (real lift underneath); the misspelled metric is the experiment's only metric",
+      "users": 1200,
+      "sent_per_arm": "control=603/treatment=597",
+      "flagsmith_per_arm": "control=603/treatment=597",
+      "gate_state": "CRASH",
+      "gate_exit": 1,
+      "audit_exit": 1,
+      "audit_blocks": [],
+      "lift": null,
+      "ci_low": null,
+      "ci_high": null,
+      "chance_to_win": null,
+      "time_to_results_s": 0.54,
+      "reconciled": true,
+      "expected": "audit BLOCK on metric events",
+      "pass": false,
+      "problems": [
+        "DOCKET CRASHED in `typo: audit`: AttributeError: 'NoneType' object has no attribute 'get'",
+        "DOCKET CRASHED in `typo: gate`: AttributeError: 'NoneType' object has no attribute 'get'",
+        "DOCKET CRASHED in `typo: gate --json`: AttributeError: 'NoneType' object has no attribute 'get'",
+        "DOCKET CRASHED in `typo: report`: AttributeError: 'NoneType' object has no attribute 'get'",
+        "no gate verdict was produced"
+      ],
+      "error": null
+    },
+    {
+      "key": "losing",
+      "title": "A/B real loss",
+      "core": false,
+      "experiment": 45,
+      "feature": "gt_20261129_110020_losing",
+      "truth": "10% -> 6% (a real regression)",
+      "users": 6000,
+      "sent_per_arm": "control=2976/treatment=3024",
+      "flagsmith_per_arm": "control=2976/treatment=3024",
+      "gate_state": "losing",
+      "gate_exit": 2,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": -0.3893865577033895,
+      "ci_low": -0.49613115539152697,
+      "ci_high": -0.282641960015252,
+      "chance_to_win": 4.3509640335059885e-13,
+      "time_to_results_s": 0.55,
+      "reconciled": true,
+      "expected": "losing",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "srm",
+      "title": "Lost exposures (SRM)",
+      "core": false,
+      "experiment": 46,
+      "feature": "gt_20261129_110020_srm",
+      "truth": "true effect none, but 30% of treatment exposures never reach Flagsmith",
+      "users": 6000,
+      "sent_per_arm": "control=3034/treatment=2106",
+      "flagsmith_per_arm": "control=3034/treatment=2106",
+      "gate_state": "broken",
+      "gate_exit": 2,
+      "audit_exit": 2,
+      "audit_blocks": [
+        "sample ratio"
+      ],
+      "lift": null,
+      "ci_low": null,
+      "ci_high": null,
+      "chance_to_win": null,
+      "time_to_results_s": 0.54,
+      "reconciled": true,
+      "expected": "broken",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "order",
+      "title": "Primary metric has a higher id than the guardrail",
+      "core": false,
+      "experiment": 47,
+      "feature": "gt_20261129_110020_order",
+      "truth": "true lift 10% -> 15%, refunds unchanged; the primary `checkout_completed` was created AFTER the refund guardrail, so Flagsmith lists results for the guardrail first",
+      "users": 3000,
+      "sent_per_arm": "control=1444/treatment=1556",
+      "flagsmith_per_arm": "control=1444/treatment=1556",
+      "gate_state": "winner",
+      "gate_exit": 0,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": 0.3854954922336071,
+      "ci_low": 0.10815233974222516,
+      "ci_high": 0.662838644724989,
+      "chance_to_win": 0.996777797776204,
+      "time_to_results_s": 0.55,
+      "reconciled": true,
+      "expected": "winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "hidden",
+      "title": "Secondary metric moves, declared primary does not",
+      "core": false,
+      "experiment": 48,
+      "feature": "gt_20261129_110020_hidden",
+      "truth": "primary `checkout_completed` flat at 10%; secondary `purchase_completed` (lower metric id, not declared as a guardrail) 10% -> 18%",
+      "users": 3000,
+      "sent_per_arm": "control=1500/treatment=1500",
+      "flagsmith_per_arm": "control=1500/treatment=1500",
+      "gate_state": "losing",
+      "gate_exit": 2,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": -0.1823899371069182,
+      "ci_low": -0.36267299309979545,
+      "ci_high": -0.0021068811140409482,
+      "chance_to_win": 0.023691024368294344,
+      "time_to_results_s": 0.55,
+      "reconciled": true,
+      "expected": "not winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "down",
+      "title": "Lower-is-better primary, real improvement",
+      "core": false,
+      "experiment": 49,
+      "feature": "gt_20261129_110020_down",
+      "truth": "primary `checkout_error` (direction: down) 10% -> 6%: a real improvement",
+      "users": 3000,
+      "sent_per_arm": "control=1544/treatment=1456",
+      "flagsmith_per_arm": "control=1544/treatment=1456",
+      "gate_state": "losing",
+      "gate_exit": 2,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": -0.30964672910981633,
+      "ci_low": -0.47916805482391583,
+      "ci_high": -0.14012540339571683,
+      "chance_to_win": 0.9998282420275941,
+      "time_to_results_s": 0.55,
+      "reconciled": true,
+      "expected": "winner",
+      "pass": false,
+      "problems": [
+        "gate said 'losing', expected one of ['winner']"
+      ],
+      "error": null
+    },
+    {
+      "key": "tiny",
+      "title": "Too little traffic",
+      "core": false,
+      "experiment": 50,
+      "feature": "gt_20261129_110020_tiny",
+      "truth": "a real lift, but only a handful of users",
+      "users": 70,
+      "sent_per_arm": "control=38/treatment=32",
+      "flagsmith_per_arm": "control=38/treatment=32",
+      "gate_state": "CRASH",
+      "gate_exit": 1,
+      "audit_exit": 1,
+      "audit_blocks": [],
+      "lift": null,
+      "ci_low": null,
+      "ci_high": null,
+      "chance_to_win": null,
+      "time_to_results_s": 0.54,
+      "reconciled": true,
+      "expected": "collecting",
+      "pass": false,
+      "problems": [
+        "DOCKET CRASHED in `tiny: audit`: AttributeError: 'NoneType' object has no attribute 'get'",
+        "DOCKET CRASHED in `tiny: gate`: AttributeError: 'NoneType' object has no attribute 'get'",
+        "DOCKET CRASHED in `tiny: gate --json`: AttributeError: 'NoneType' object has no attribute 'get'",
+        "DOCKET CRASHED in `tiny: report`: AttributeError: 'NoneType' object has no attribute 'get'",
+        "no gate verdict was produced"
+      ],
+      "error": null
+    },
+    {
+      "key": "aa2",
+      "title": "A/A replicate 2",
+      "core": false,
+      "experiment": 51,
+      "feature": "gt_20261129_110020_aa2",
+      "truth": "no effect: both arms convert at 10.0%",
+      "users": 3000,
+      "sent_per_arm": "control=1525/treatment=1475",
+      "flagsmith_per_arm": "control=1525/treatment=1475",
+      "gate_state": "inconclusive",
+      "gate_exit": 1,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": 0.24067796610169498,
+      "ci_low": -0.034192345531400686,
+      "ci_high": 0.5155482777347906,
+      "chance_to_win": 0.9569331900757581,
+      "time_to_results_s": 0.54,
+      "reconciled": true,
+      "expected": "not winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "aa3",
+      "title": "A/A replicate 3",
+      "core": false,
+      "experiment": 52,
+      "feature": "gt_20261129_110020_aa3",
+      "truth": "no effect: both arms convert at 10.0%",
+      "users": 3000,
+      "sent_per_arm": "control=1573/treatment=1427",
+      "flagsmith_per_arm": "control=1573/treatment=1427",
+      "gate_state": "inconclusive",
+      "gate_exit": 1,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": -0.054043845393052944,
+      "ci_low": -0.27364839803510504,
+      "ci_high": 0.16556070724899913,
+      "chance_to_win": 0.3147823303773493,
+      "time_to_results_s": 0.54,
+      "reconciled": true,
+      "expected": "not winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "aa4",
+      "title": "A/A replicate 4",
+      "core": false,
+      "experiment": 53,
+      "feature": "gt_20261129_110020_aa4",
+      "truth": "no effect: both arms convert at 10.0%",
+      "users": 3000,
+      "sent_per_arm": "control=1481/treatment=1519",
+      "flagsmith_per_arm": "control=1481/treatment=1519",
+      "gate_state": "inconclusive",
+      "gate_exit": 1,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": -0.03776134109557805,
+      "ci_low": -0.24291287218299012,
+      "ci_high": 0.16739018999183403,
+      "chance_to_win": 0.3591387007686512,
+      "time_to_results_s": 0.54,
+      "reconciled": true,
+      "expected": "not winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    },
+    {
+      "key": "aa5",
+      "title": "A/A replicate 5",
+      "core": false,
+      "experiment": 54,
+      "feature": "gt_20261129_110020_aa5",
+      "truth": "no effect: both arms convert at 10.0%",
+      "users": 3000,
+      "sent_per_arm": "control=1511/treatment=1489",
+      "flagsmith_per_arm": "control=1511/treatment=1489",
+      "gate_state": "inconclusive",
+      "gate_exit": 1,
+      "audit_exit": 0,
+      "audit_blocks": [],
+      "lift": -0.09460193112767076,
+      "ci_low": -0.28385237602661706,
+      "ci_high": 0.0946485137712755,
+      "chance_to_win": 0.16360704622214,
+      "time_to_results_s": 0.54,
+      "reconciled": true,
+      "expected": "not winner",
+      "pass": true,
+      "problems": [],
+      "error": null
+    }
+  ],
+  "release": {
+    "lift_only": {
+      "exit": 0,
+      "state": "cleared"
+    },
+    "trio": {
+      "exit": 2,
+      "state": "blocked"
+    },
+    "trio_ship": {
+      "exit": 2,
+      "mutated": false
+    },
+    "trio_json": {
+      "release": "gt-20261129-110020",
+      "state": "blocked",
+      "exit_code": 2,
+      "cases": [
+        {
+          "id": 39,
+          "label": "A/A",
+          "state": "inconclusive",
+          "blocked": false,
+          "verdict": {
+            "state": "inconclusive",
+            "exit_code": 1,
+            "reasons": [
+              "treatment: lift +10.6%, 95% interval [-6.3%, +27.4%], chance to win 89.0%",
+              "interval still crosses zero; not enough traffic to call it"
+            ],
+            "arms": {
+              "control": {
+                "n": 2965,
+                "total": 281.0,
+                "mean": 0.094772
+              },
+              "treatment": {
+                "n": 3035,
+                "total": 318.0,
+                "mean": 0.104778
+              }
+            },
+            "inference": {
+              "treatment": {
+                "lift": 0.10557141768337358,
+                "ci_low": -0.06281385823934063,
+                "ci_high": 0.27395669360608776,
+                "chance_to_win": 0.8904314425952826
+              }
+            },
+            "srm_p": 0.3661565601940605,
+            "as_of": "2026-11-29T11:11:37.505580Z",
+            "winner": "treatment",
+            "more_traffic_needed": 4686
+          },
+          "checks": [
+            {
+              "name": "warehouse",
+              "status": "pass",
+              "detail": "postgres connection is connected",
+              "fix": ""
+            },
+            {
+              "name": "experiment",
+              "status": "pass",
+              "detail": "experiment is running",
+              "fix": ""
+            },
+            {
+              "name": "rollout",
+              "status": "pass",
+              "detail": "rollout at 100.0%",
+              "fix": ""
+            },
+            {
+              "name": "variant keys",
+              "status": "pass",
+              "detail": "1 variation(s), all keyed",
+              "fix": ""
+            },
+            {
+              "name": "control variant",
+              "status": "pass",
+              "detail": "control is the feature's own value 'control'",
+              "fix": ""
+            },
+            {
+              "name": "allocation",
+              "status": "pass",
+              "detail": "variations 50%, control 50%",
+              "fix": ""
+            },
+            {
+              "name": "metric events",
+              "status": "pass",
+              "detail": "purchase_completed, refund_requested arrived in the warehouse",
+              "fix": ""
+            },
+            {
+              "name": "results",
+              "status": "pass",
+              "detail": "results as of 0 min ago",
+              "fix": ""
+            },
+            {
+              "name": "traffic both arms",
+              "status": "pass",
+              "detail": "exposures per arm: {'control': 2965, 'treatment': 3035}",
+              "fix": "a dead arm is a wiring bug: check assignment and identifiers"
+            },
+            {
+              "name": "conversions",
+              "status": "pass",
+              "detail": "conversions recorded on every arm with enough traffic",
+              "fix": ""
+            },
+            {
+              "name": "sample ratio",
+              "status": "pass",
+              "detail": "chi-square p=0.366 against configured split",
+              "fix": ""
+            }
+          ]
+        },
+        {
+          "id": 40,
+          "label": "A/B real lift",
+          "state": "winner",
+          "blocked": false,
+          "verdict": {
+            "state": "winner",
+            "exit_code": 0,
+            "reasons": [
+              "bold_cta: lift +50.8%, 95% interval [+29.9%, +71.8%], chance to win 100.0%"
+            ],
+            "arms": {
+              "control": {
+                "n": 3005,
+                "total": 292.0,
+                "mean": 0.097171
+              },
+              "bold_cta": {
+                "n": 2995,
+                "total": 439.0,
+                "mean": 0.146578
+              }
+            },
+            "inference": {
+              "bold_cta": {
+                "lift": 0.5084444393624077,
+                "ci_low": 0.2986045549482297,
+                "ci_high": 0.7182843237765857,
+                "chance_to_win": 0.9999989779518231
+              }
+            },
+            "srm_p": 0.897278961260083,
+            "as_of": "2026-11-29T11:11:38.568080Z",
+            "winner": "bold_cta",
+            "more_traffic_needed": null
+          },
+          "checks": [
+            {
+              "name": "warehouse",
+              "status": "pass",
+              "detail": "postgres connection is connected",
+              "fix": ""
+            },
+            {
+              "name": "experiment",
+              "status": "pass",
+              "detail": "experiment is running",
+              "fix": ""
+            },
+            {
+              "name": "rollout",
+              "status": "pass",
+              "detail": "rollout at 100.0%",
+              "fix": ""
+            },
+            {
+              "name": "variant keys",
+              "status": "pass",
+              "detail": "1 variation(s), all keyed",
+              "fix": ""
+            },
+            {
+              "name": "control variant",
+              "status": "pass",
+              "detail": "control is the feature's own value 'control'",
+              "fix": ""
+            },
+            {
+              "name": "allocation",
+              "status": "pass",
+              "detail": "variations 50%, control 50%",
+              "fix": ""
+            },
+            {
+              "name": "metric events",
+              "status": "pass",
+              "detail": "purchase_completed, refund_requested arrived in the warehouse",
+              "fix": ""
+            },
+            {
+              "name": "results",
+              "status": "pass",
+              "detail": "results as of 0 min ago",
+              "fix": ""
+            },
+            {
+              "name": "traffic both arms",
+              "status": "pass",
+              "detail": "exposures per arm: {'control': 3005, 'bold_cta': 2995}",
+              "fix": "a dead arm is a wiring bug: check assignment and identifiers"
+            },
+            {
+              "name": "conversions",
+              "status": "pass",
+              "detail": "conversions recorded on every arm with enough traffic",
+              "fix": ""
+            },
+            {
+              "name": "sample ratio",
+              "status": "pass",
+              "detail": "chi-square p=0.897 against configured split",
+              "fix": ""
+            }
+          ]
+        },
+        {
+          "id": 42,
+          "label": "Lift with refund regression",
+          "state": "guardrail",
+          "blocked": false,
+          "verdict": {
+            "state": "guardrail",
+            "exit_code": 2,
+            "reasons": [
+              "treatment: lift +75.4%, 95% interval [+52.7%, +98.1%], chance to win 100.0%",
+              "guardrail metric refund_requested moved the wrong way: [+216.9%, +451.9%] vs tolerance 0.0%"
+            ],
+            "arms": {
+              "control": {
+                "n": 3071,
+                "total": 318.0,
+                "mean": 0.103549
+              },
+              "treatment": {
+                "n": 2929,
+                "total": 532.0,
+                "mean": 0.181632
+              }
+            },
+            "inference": {
+              "treatment": {
+                "lift": 0.7540620685360664,
+                "ci_low": 0.5270889834505632,
+                "ci_high": 0.9810351536215696,
+                "chance_to_win": 0.9999999999627971
+              }
+            },
+            "srm_p": 0.06677103259461883,
+            "as_of": "2026-11-29T11:11:40.060902Z",
+            "winner": "treatment",
+            "more_traffic_needed": null
+          },
+          "checks": [
+            {
+              "name": "warehouse",
+              "status": "pass",
+              "detail": "postgres connection is connected",
+              "fix": ""
+            },
+            {
+              "name": "experiment",
+              "status": "pass",
+              "detail": "experiment is running",
+              "fix": ""
+            },
+            {
+              "name": "rollout",
+              "status": "pass",
+              "detail": "rollout at 100.0%",
+              "fix": ""
+            },
+            {
+              "name": "variant keys",
+              "status": "pass",
+              "detail": "1 variation(s), all keyed",
+              "fix": ""
+            },
+            {
+              "name": "control variant",
+              "status": "pass",
+              "detail": "control is the feature's own value 'control'",
+              "fix": ""
+            },
+            {
+              "name": "allocation",
+              "status": "pass",
+              "detail": "variations 50%, control 50%",
+              "fix": ""
+            },
+            {
+              "name": "metric events",
+              "status": "pass",
+              "detail": "purchase_completed, refund_requested arrived in the warehouse",
+              "fix": ""
+            },
+            {
+              "name": "results",
+              "status": "pass",
+              "detail": "results as of 0 min ago",
+              "fix": ""
+            },
+            {
+              "name": "traffic both arms",
+              "status": "pass",
+              "detail": "exposures per arm: {'control': 3071, 'treatment': 2929}",
+              "fix": "a dead arm is a wiring bug: check assignment and identifiers"
+            },
+            {
+              "name": "conversions",
+              "status": "pass",
+              "detail": "conversions recorded on every arm with enough traffic",
+              "fix": ""
+            },
+            {
+              "name": "sample ratio",
+              "status": "pass",
+              "detail": "chi-square p=0.0668 against configured split",
+              "fix": ""
+            }
+          ]
+        }
+      ],
+      "reasons": [
+        "experiment 39 (A/A): treatment: lift +10.6%, 95% interval [-6.3%, +27.4%], chance to win 89.0%",
+        "experiment 39 (A/A): interval still crosses zero; not enough traffic to call it",
+        "experiment 40 (A/B real lift): bold_cta: lift +50.8%, 95% interval [+29.9%, +71.8%], chance to win 100.0%",
+        "experiment 42 (Lift with refund regression): treatment: lift +75.4%, 95% interval [+52.7%, +98.1%], chance to win 100.0%",
+        "experiment 42 (Lift with refund regression): guardrail metric refund_requested moved the wrong way: [+216.9%, +451.9%] vs tolerance 0.0%"
+      ]
+    }
+  },
+  "refusals": {
+    "outcomes": {
+      "aa": {
+        "exit": 1,
+        "refused": true,
+        "record_written": false
+      },
+      "guardrail": {
+        "exit": 2,
+        "refused": true,
+        "record_written": false
+      },
+      "keyless": {
+        "exit": 1,
+        "refused": true,
+        "record_written": false
+      },
+      "losing": {
+        "exit": 2,
+        "refused": true,
+        "record_written": false
+      },
+      "srm": {
+        "exit": 2,
+        "refused": true,
+        "record_written": false
+      },
+      "hidden": {
+        "exit": 2,
+        "refused": true,
+        "record_written": false
+      },
+      "down": {
+        "exit": 2,
+        "refused": true,
+        "record_written": false
+      },
+      "aa2": {
+        "exit": 1,
+        "refused": true,
+        "record_written": false
+      },
+      "aa3": {
+        "exit": 1,
+        "refused": true,
+        "record_written": false
+      },
+      "aa4": {
+        "exit": 1,
+        "refused": true,
+        "record_written": false
+      },
+      "aa5": {
+        "exit": 1,
+        "refused": true,
+        "record_written": false
+      }
+    },
+    "flagsmith_unchanged": true
+  },
+  "ship": {
+    "signing_key_file": "/home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/signing.key",
+    "record": "demo/groundtruth-runs/20261129-110020/record.json",
+    "ledger": "demo/groundtruth-runs/20261129-110020/ledger.jsonl",
+    "exit": 0,
+    "verify_exit": 0,
+    "ledger_verify_exit": 0,
+    "tamper_exits": {
+      "edited_lift": 2,
+      "edited_mutation": 2,
+      "wrong_key": 2
+    },
+    "second_ship": {
+      "exit": 2,
+      "refused": true,
+      "record_written": false
+    }
+  },
+  "independent": {
+    "experiment_status": "completed",
+    "results_is_final": false,
+    "feature_state_enabled": true,
+    "feature_state_value": "bold-cta-v2",
+    "allocations": [
+      {
+        "option_id": 40,
+        "key": "bold_cta",
+        "string_value": "bold-cta-v2",
+        "percentage_allocation": 100.0
+      }
+    ],
+    "treatment_option_allocation": 100.0,
+    "other_allocations": [],
+    "rest_ok": true,
+    "segment_overrides_after_ship": [
+      {
+        "id": 40,
+        "segment_name": "experiment-40-rollout",
+        "is_system_segment": true,
+        "managed_by": "experiment"
+      }
+    ],
+    "sdk_timeline": [
+      {
+        "seconds_after_ship": 10.7,
+        "served": {
+          "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=50.0'": 94,
+          "variant='control' value='control' enabled=True reason='TARGETING_MATCH; segment=experiment-40-rollout'": 106
+        }
+      },
+      {
+        "seconds_after_ship": 28.3,
+        "served": {
+          "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=50.0'": 94,
+          "variant='control' value='control' enabled=True reason='TARGETING_MATCH; segment=experiment-40-rollout'": 106
+        }
+      },
+      {
+        "seconds_after_ship": 47.1,
+        "served": {
+          "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=50.0'": 94,
+          "variant='control' value='control' enabled=True reason='TARGETING_MATCH; segment=experiment-40-rollout'": 106
+        }
+      },
+      {
+        "seconds_after_ship": 65.2,
+        "served": {
+          "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=50.0'": 94,
+          "variant='control' value='control' enabled=True reason='TARGETING_MATCH; segment=experiment-40-rollout'": 106
+        }
+      }
+    ],
+    "sdk_serves_winner_to_everyone": false,
+    "other_experiments_status": {
+      "aa": "running",
+      "winner2": "running",
+      "guardrail": "running",
+      "keyless": "running",
+      "typo": "running",
+      "losing": "running",
+      "srm": "running",
+      "order": "running",
+      "hidden": "running",
+      "down": "running",
+      "tiny": "running",
+      "aa2": "running",
+      "aa3": "running",
+      "aa4": "running",
+      "aa5": "running"
+    }
+  },
+  "reserved": {
+    "experiment_id": 41,
+    "feature_name": "gt_20261129_110020_winner2",
+    "feature_id": 41,
+    "environment_key": "Jc7zcfvtaQAsZkD3hAEECY",
+    "project_id": 1,
+    "base_url": "http://localhost:8100",
+    "treatment_key": "bold_cta",
+    "treatment_value": "bold-cta-v2",
+    "docket_toml": "/home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.toml",
+    "docket_release_toml": "/home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.release.toml",
+    "gate": {
+      "state": "winner",
+      "exit": 0
+    },
+    "audit_exit": 0,
+    "release_check": {
+      "exit": 0,
+      "state": "cleared"
+    },
+    "results_as_of": "2026-11-29T11:11:39.269047Z",
+    "results_is_final": false,
+    "experiment_status_now": "running",
+    "untouched_since_gate": true,
+    "credentials_file": "/home/lakshaya/projects/docket/deploy/flagsmith/.env",
+    "credential_keys": [
+      "FLAGSMITH_ADMIN_EMAIL",
+      "FLAGSMITH_ADMIN_PASSWORD"
+    ],
+    "signing_key_file": "/home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/signing.key",
+    "signed_record": "demo/groundtruth-runs/20261129-110020/record.json",
+    "how_to_ship_fish": [
+      "set -gx DOCKET_TOKEN (python3 deploy/flagsmith/setup.py token 2>/dev/null)",
+      "python3 -m docket.cli --config /home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.toml gate",
+      "python3 -m docket.cli --config /home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.release.toml release check",
+      "python3 -m docket.cli --config /home/lakshaya/projects/docket/demo/groundtruth-runs/20261129-110020/reserved/docket.toml ship --confirm"
+    ],
+    "note": "results are the stored snapshot from the single refresh after traffic; `docket audit` WARNs once it is older than 30 minutes, and POST .../results/refresh/ re-reads the same data (Flagsmith allows one refresh per 5 minutes)"
+  },
+  "reference_ship": {
+    "feature": "gt_20261129_110020_reference",
+    "experiment_id": 55,
+    "1_running_before_any_change": {
+      "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=50.0'": 91,
+      "variant='control' value='control' enabled=True reason='TARGETING_MATCH; segment=experiment-55-rollout'": 109
+    },
+    "2_patch_rollout_to_winner_100_status": 200,
+    "2_after_patch": {
+      "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=100.0'": 200
+    },
+    "3_complete_status": 200,
+    "3_after_complete": {
+      "variant='bold_cta' value='bold-cta-v2' enabled=True reason='SPLIT; weight=100.0'": 200
+    },
+    "4_patch_rollout_after_complete": {
+      "status": 400,
+      "body": [
+        "Cannot change the rollout of a completed experiment."
+      ]
+    },
+    "5_delete_system_override": {
+      "status": 409,
+      "body": {
+        "code": "system_segment_modification",
+        "message": "System segments and their overrides can't be changed directly. Change this one through experiment instead."
+      }
+    },
+    "serves_winner_to_everyone": true
+  },
+  "metric_ids": {
+    "purchase_completed": 1,
+    "refund_requested": 2,
+    "purchase_complete": 3,
+    "checkout_completed": 4,
+    "checkout_error": 5
+  },
+  "seconds": 787.3
+}

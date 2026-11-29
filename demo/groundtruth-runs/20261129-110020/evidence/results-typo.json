@@ -1,0 +1,47 @@
+{
+  "results": {
+    "as_of": "2026-11-29T11:11:41.317817Z",
+    "last_error_at": null,
+    "refresh_requested_at": "2026-11-29T11:11:41.006309Z",
+    "payload": {
+      "metrics": [
+        {
+          "variants": {
+            "control": {
+              "n": 603,
+              "sum": 0.0,
+              "sum_squares": 0.0
+            },
+            "treatment": {
+              "n": 597,
+              "sum": 0.0,
+              "sum_squares": 0.0
+            }
+          },
+          "inference": {
+            "treatment": null
+          },
+          "metric_id": 3,
+          "conversions_timeseries": {
+            "points": [],
+            "granularity": "hour"
+          }
+        }
+      ],
+      "srm_p_value": null,
+      "exposures_timeseries": {
+        "points": [
+          {
+            "bucket": "2026-11-29T11:00:00+00:00",
+            "new_identities": {
+              "control": 603,
+              "treatment": 597
+            }
+          }
+        ],
+        "granularity": "hour"
+      }
+    },
+    "is_final": false
+  }
+}

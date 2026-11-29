@@ -104,6 +104,29 @@ class Flagsmith:
     def complete_experiment(self, env_key: str, experiment_id: int) -> dict:
         return self._call("POST", f"/environments/{env_key}/experiments/{experiment_id}/complete/")
 
+    def set_rollout(self, env_key: str, experiment_id: int, winner_option_id: int, winner_value: str) -> dict:
+        """Point the experiment's own rollout at the winner, at 100%.
+
+        On Flagsmith 2.294.0 a running experiment serves its split through a system segment override that
+        outranks the environment's default feature state and survives `complete`. Writing only the default
+        state therefore leaves every identity on the experiment's 50/50 split (observed live: REST said
+        completed and 100%, the SDK kept serving both arms). The rollout can only be changed while the
+        experiment is running, so this must come before `complete`.
+        """
+        body = {
+            "enabled": True,
+            "rollout_percentage": 100,
+            "feature_state_value": {"value": winner_value, "type": "string"},
+            "multivariate_feature_state_values": [
+                {"multivariate_feature_option": winner_option_id, "percentage_allocation": 100}],
+        }
+        try:
+            return self._call("PATCH", f"/environments/{env_key}/experiments/{experiment_id}/rollout/", body)
+        except ApiError as e:
+            if e.status in (404, 405):  # a Flagsmith without experiment rollouts: nothing outranks the default state
+                return {}
+            raise
+
     def set_winner(self, env_key: str, state_id: int, winner: str,
                    winner_option_id: int, winner_value: str | None = None) -> dict:
         state = self._call("GET", f"/environments/{env_key}/featurestates/{state_id}/")

@@ -1,0 +1,42 @@
+name: desktop-native
+on:
+  push:
+    paths: ["desktop-native/**", ".github/workflows/desktop-native.yml"]
+  pull_request:
+    paths: ["desktop-native/**"]
+defaults:
+  run:
+    working-directory: desktop-native
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - name: Linux GUI libraries
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxi-dev libxrandr-dev libgl1-mesa-dev
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: desktop-native }
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test --locked --no-fail-fast
+      - run: cargo build --release --locked
+      - name: The binary answers --version without a display
+        shell: bash
+        run: |
+          bin=target/release/docket-desktop
+          [ -f "$bin.exe" ] && bin="$bin.exe"
+          "$bin" --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docket-desktop-${{ runner.os }}
+          path: |
+            desktop-native/target/release/docket-desktop
+            desktop-native/target/release/docket-desktop.exe
+          if-no-files-found: ignore

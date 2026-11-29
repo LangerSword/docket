@@ -1,0 +1,97 @@
+# Docket's own self-hosted Flagsmith: persistent, and separate from the throwaway
+# demo stack (compose project `docket-flagsmith`, port 8100, its own Postgres
+# volume). Start it with `python3 deploy/flagsmith/setup.py`, which writes .env
+# first. Run by hand only after .env exists:
+#
+#   docker compose -f deploy/flagsmith/docker-compose.yml up -d
+#
+# There are NO secrets in this file and no defaults for them: a missing secret
+# stops compose (`${VAR:?...}`) instead of booting on a well-known key.
+
+name: docket-flagsmith
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://flagsmith:${POSTGRES_PASSWORD:?run deploy/flagsmith/setup.py to generate .env}@postgres:5432/flagsmith
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?run deploy/flagsmith/setup.py to generate .env}
+  # Encrypts warehouse credentials at rest (key = SHA-256 of this value). Rotating it
+  # makes stored warehouse credentials unreadable, so treat it like the DB password.
+  WAREHOUSE_CREDENTIALS_SECRET: ${WAREHOUSE_CREDENTIALS_SECRET:?run deploy/flagsmith/setup.py to generate .env}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+  DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8100}
+  FLAGSMITH_DOMAIN: ${FLAGSMITH_DOMAIN:-localhost:8100}
+  ENVIRONMENT: production
+  TASK_RUN_METHOD: TASK_PROCESSOR
+  USE_POSTGRES_FOR_ANALYTICS: "true"
+  EXPERIMENTATION_ENABLED: "true"
+  PREVENT_SIGNUP: ${PREVENT_SIGNUP:-true}
+  ENABLE_TELEMETRY: ${ENABLE_TELEMETRY:-false}
+
+volumes:
+  pgdata:
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:15-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: flagsmith
+      POSTGRES_DB: flagsmith
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/flagsmith/setup.py to generate .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d flagsmith -U flagsmith"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+    logging: *logging
+
+  # One-shot: applies migrations on every `up`, then exits 0.
+  migrate-db:
+    image: ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:2.294.0}
+    command: ["migrate"]
+    restart: "no"
+    environment:
+      <<: *flagsmith-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
+  flagsmith:
+    image: ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:2.294.0}
+    command: ["serve"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      <<: *flagsmith-env
+    ports:
+      # Loopback by default. Set FLAGSMITH_BIND=0.0.0.0 in .env only behind TLS.
+      - "${FLAGSMITH_BIND:-127.0.0.1}:${FLAGSMITH_PORT:-8100}:8000"
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+    logging: *logging
+
+  # Runs Flagsmith's asynchronous work, including the experiment results refreshes.
+  # Keep it running; TASK_RUN_METHOD=TASK_PROCESSOR sends that work here.
+  flagsmith-task-processor:
+    image: ${FLAGSMITH_IMAGE:-docker.flagsmith.com/flagsmith/flagsmith:2.294.0}
+    command: ["run-task-processor"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      <<: *flagsmith-env
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+    logging: *logging

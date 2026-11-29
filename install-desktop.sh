@@ -3,7 +3,7 @@ set -eu
 
 root="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 bin="$root/desktop/src-tauri/target/release/docket-desktop"
-desktop_src="$root/packaging/arch/docket-desktop.desktop"
+desktop_src="$root/packaging/linux/in.langersword.Docket.desktop"
 icon_src="$root/desktop/src-tauri/icons/icon.png"
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 bin_home="$HOME/.local/bin"
@@ -18,9 +18,9 @@ if [ ! -x "$bin" ]; then
 fi
 
 mkdir -p "$bin_home" "$apps" "$icons"
-install -Dm755 "$bin" "$bin_home/docket-desktop"
-install -Dm644 "$desktop_src" "$apps/docket-desktop.desktop"
-install -Dm644 "$icon_src" "$icons/docket-desktop.png"
+install -Dm755 "$bin" "$bin_home/docket-desktop-webview"
+sed -e 's|^Exec=.*|Exec=docket-desktop-webview|' -e 's|^Icon=.*|Icon=docket-desktop-webview|' -e 's|^Name=.*|Name=Docket (webview)|' -e 's|^StartupWMClass=.*|StartupWMClass=Docket|' "$desktop_src" > "$apps/docket-desktop-webview.desktop"
+install -Dm644 "$icon_src" "$icons/docket-desktop-webview.png"
 
 if command -v update-desktop-database >/dev/null 2>&1; then
   update-desktop-database "$apps" >/dev/null 2>&1 || true
@@ -31,6 +31,6 @@ fi
 
 printf '%s\n' "Installed:"
 printf '%s\n' "  $bin_home/docket-desktop"
-printf '%s\n' "  $apps/docket-desktop.desktop"
-printf '%s\n' "  $icons/docket-desktop.png"
+printf '%s\n' "  $apps/docket-desktop-webview.desktop"
+printf '%s\n' "  $icons/docket-desktop-webview.png"
 printf '%s\n' "Launch from a terminal with: docket-app"
