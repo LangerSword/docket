@@ -117,8 +117,15 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+      # Not "everything in the run": the docker job uploads a build record of its own, with a "~"
+      # in its name, and downloading it failed after five retries. Take only what this job builds from.
       - uses: actions/download-artifact@v4
         with:
+          name: core
+          path: parts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
           path: parts
           merge-multiple: true
       - name: Gather
