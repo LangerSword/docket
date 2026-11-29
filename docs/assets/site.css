@@ -282,3 +282,10 @@ pre.term { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
   .rail li { padding: 0.5rem 1.2rem 0.4rem 0; }
   .rail b { font-size: clamp(1.7rem, 1rem + 1.4vw, 2.4rem); }
 }
+
+/* The terminal UI install is the main way in, so it gets a full-width block above the three smaller ones. */
+.in-tui { margin-bottom: 1.125rem; }
+.in-tui article { border: 1px solid var(--line); background: var(--raise); padding: 1.25rem; display: grid; gap: 0.875rem; min-width: 0; }
+.in-tui h3 { margin: 0; color: var(--ink-dim); }
+.in-tui p { margin: 0; }
+.in-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }

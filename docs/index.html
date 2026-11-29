@@ -45,7 +45,7 @@
       <p class="lede">Flagsmith tells you a win probability. Docket tells you whether the release is <em>allowed to proceed</em>, and refuses with the numbers when it is not.</p>
       <div class="cta">
         <a class="btn" href="app/">Open the console <span class="nosign">no signup</span></a>
-        <button class="btn is-line copy" type="button" data-copy='pip install "git+https://github.com/LangerSword/docket"' aria-label="Copy the install command"><span class="copy-label">Copy pip install command</span></button>
+        <button class="btn is-line copy" type="button" data-copy='curl -fsSL https://raw.githubusercontent.com/LangerSword/docket/main/install.sh | sh' aria-label="Copy the one-line install command for the terminal UI"><span class="copy-label">Copy TUI install</span></button>
       </div>
 
       <dl class="slip hero-slip" id="hero-slip" hidden aria-label="The recorded docket, as a slip">
@@ -163,6 +163,18 @@
     <div class="in-head">
       <p class="px eyebrow">Run it</p>
       <h2 id="h-install">One binary, one Action, one browser tab.</h2>
+    </div>
+    <div class="in-tui">
+      <article>
+        <h3 class="px">Terminal UI</h3>
+        <pre class="term"><code><span class="t-dim">$</span> curl -fsSL https://raw.githubusercontent.com/LangerSword/docket/main/install.sh | sh
+<span class="t-dim">$</span> docket-tui</code></pre>
+        <div class="in-actions">
+          <button class="btn copy" type="button" data-copy='curl -fsSL https://raw.githubusercontent.com/LangerSword/docket/main/install.sh | sh'><span class="copy-label">Copy install</span></button>
+          <a class="btn is-line" href="install/">Windows, the desktop app and other builds</a>
+        </div>
+        <p class="note">Linux and macOS. It installs the CLI and the terminal UI to <code>~/.local/bin</code> and checks every download against the release's SHA256SUMS before it writes anything.</p>
+      </article>
     </div>
     <div class="in-grid">
       <article>

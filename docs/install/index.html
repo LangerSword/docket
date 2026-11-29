@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Install Docket - Linux, macOS, Windows</title>
+  <meta name="description" content="One line installs the Docket terminal UI on Linux and macOS. Direct downloads for the desktop app, Windows, .deb, .rpm and the single-file CLI, each checked against SHA256SUMS.">
+  <link rel="canonical" href="https://langersword.github.io/docket/install/">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="../assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/tokens.css">
+  <link rel="stylesheet" href="../docs/docs.css">
+</head>
+<body class="install-page">
+<a class="skip" href="#content">Skip to the install steps</a>
+
+<header class="docs-top">
+  <a class="brand" href="../">docket<span>.</span></a>
+  <span class="top-sep" aria-hidden="true">/</span>
+  <span class="top-label">Install</span>
+  <nav class="docs-nav" aria-label="Install">
+    <a href="../">Site</a>
+    <a href="../docs/">Docs</a>
+    <a href="https://github.com/LangerSword/docket/releases/latest">Releases <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+
+<div class="docs-layout">
+  <aside class="toc" aria-label="On this page">
+    <p class="micro">On this page</p>
+    <ol>
+      <li><a href="#tui">Terminal UI, one line</a></li>
+      <li><a href="#platform">Your platform</a></li>
+      <li><a href="#downloads">Every download</a></li>
+      <li><a href="#packages">Packages and containers</a></li>
+      <li><a href="#verify">Check what you downloaded</a></li>
+      <li><a href="#limits">What is not tested</a></li>
+    </ol>
+    <div class="toc-note">
+      <p class="micro">Release</p>
+      <p>Docket <strong id="release-version">0.1.1</strong>. Every file on this page is on the release.</p>
+      <p><a href="https://github.com/LangerSword/docket/releases/tag/v0.1.1">The v0.1.1 release page <span aria-hidden="true">↗</span></a></p>
+    </div>
+  </aside>
+
+  <main id="content">
+    <section id="tui">
+      <p class="section-kicker">01 / Terminal UI</p>
+      <h1>Install Docket in one line.</h1>
+      <p class="lede">This installs the <code>docket</code> command and the terminal UI, <code>docket-tui</code>, on Linux and macOS.</p>
+      <div class="code-block">
+        <div class="code-head"><span>Linux and macOS</span></div>
+        <pre>curl -fsSL https://raw.githubusercontent.com/LangerSword/docket/main/install.sh | sh
+docket-tui</pre>
+      </div>
+      <p>The script downloads <code>SHA256SUMS</code> first. It refuses any file that does not match, before it installs anything. It writes only to <code>~/.local/bin</code> (change that with <code>--prefix</code>). Add <code>--dry-run</code> to see the plan, and <code>--uninstall</code> to remove what it put there.</p>
+      <p>If <code>docket-tui</code> is not found, <code>~/.local/bin</code> is not on your path yet:</p>
+      <div class="code-block">
+        <div class="code-head"><span>fish, then bash and zsh</span></div>
+        <pre>fish_add_path ~/.local/bin
+export PATH="$HOME/.local/bin:$PATH"</pre>
+      </div>
+      <p>Add the desktop app too:</p>
+      <div class="code-block">
+        <div class="code-head"><span>Linux and macOS, with the desktop app</span></div>
+        <pre>curl -fsSL https://raw.githubusercontent.com/LangerSword/docket/main/install.sh | sh -s -- --components cli,tui,desktop</pre>
+      </div>
+    </section>
+
+    <section id="platform">
+      <p class="section-kicker">02 / Your platform</p>
+      <h2>Pick the row that matches your machine.</h2>
+      <div class="feature-table" role="table" aria-label="Install by platform">
+        <div class="feature-row head" role="row"><span>Platform</span><span>How to install</span><span>Notes</span></div>
+        <div class="feature-row" role="row"><span>Linux x86-64, arm64</span><span>The one line above. For a package, use the <a href="#packages">.deb or .rpm</a>.</span><span>Built on Ubuntu 22.04</span></div>
+        <div class="feature-row" role="row"><span>macOS, Apple silicon and Intel</span><span>The one line above. The desktop app is in <a href="#downloads">the downloads</a>.</span><span>The desktop app is not signed: right-click, then Open, the first time</span></div>
+        <div class="feature-row" role="row"><span>Windows 10 and 11</span><span>Download <a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-portable_0.1.1_windows_amd64.zip">docket-portable_0.1.1_windows_amd64.zip</a> and unzip it anywhere.</span><span>Both programs, no installer, no administrator rights</span></div>
+      </div>
+      <p>The portable zip holds <code>docket-tui.exe</code> and <code>docket-desktop.exe</code>. A file named <code>docket-portable</code> beside them keeps your profiles, theme and signed-record ledger in a <code>docket-data</code> folder next to the programs. Delete that file to use your normal user folders.</p>
+    </section>
+
+    <section id="downloads">
+      <p class="section-kicker">03 / Every download</p>
+      <h2>Direct links, version 0.1.1.</h2>
+      <div class="feature-table" role="table" aria-label="Terminal UI downloads">
+        <div class="feature-row head" role="row"><span>Terminal UI</span><span>File</span><span>Format</span></div>
+        <div class="feature-row" role="row"><span>Linux x86-64</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-tui_0.1.1_linux_amd64.tar.gz">docket-tui_0.1.1_linux_amd64.tar.gz</a></span><span>tar.gz</span></div>
+        <div class="feature-row" role="row"><span>Linux arm64</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-tui_0.1.1_linux_arm64.tar.gz">docket-tui_0.1.1_linux_arm64.tar.gz</a></span><span>tar.gz</span></div>
+        <div class="feature-row" role="row"><span>macOS Apple silicon</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-tui_0.1.1_darwin_arm64.tar.gz">docket-tui_0.1.1_darwin_arm64.tar.gz</a></span><span>tar.gz</span></div>
+        <div class="feature-row" role="row"><span>macOS Intel</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-tui_0.1.1_darwin_amd64.tar.gz">docket-tui_0.1.1_darwin_amd64.tar.gz</a></span><span>tar.gz</span></div>
+        <div class="feature-row" role="row"><span>Windows x86-64</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-tui_0.1.1_windows_amd64.zip">docket-tui_0.1.1_windows_amd64.zip</a></span><span>zip</span></div>
+        <div class="feature-row" role="row"><span>Windows arm64</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-tui_0.1.1_windows_arm64.zip">docket-tui_0.1.1_windows_arm64.zip</a></span><span>zip</span></div>
+      </div>
+      <div class="feature-table" role="table" aria-label="Desktop app downloads">
+        <div class="feature-row head" role="row"><span>Desktop app</span><span>File</span><span>Format</span></div>
+        <div class="feature-row" role="row"><span>Linux x86-64</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-desktop_0.1.1_linux_amd64.tar.gz">docket-desktop_0.1.1_linux_amd64.tar.gz</a></span><span>tar.gz</span></div>
+        <div class="feature-row" role="row"><span>Linux arm64</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-desktop_0.1.1_linux_arm64.tar.gz">docket-desktop_0.1.1_linux_arm64.tar.gz</a></span><span>tar.gz</span></div>
+        <div class="feature-row" role="row"><span>macOS Apple silicon</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-desktop_0.1.1_darwin_arm64.tar.gz">docket-desktop_0.1.1_darwin_arm64.tar.gz</a></span><span>tar.gz</span></div>
+        <div class="feature-row" role="row"><span>macOS Intel</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-desktop_0.1.1_darwin_amd64.tar.gz">docket-desktop_0.1.1_darwin_amd64.tar.gz</a></span><span>tar.gz</span></div>
+        <div class="feature-row" role="row"><span>Windows x86-64</span><span><a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-desktop_0.1.1_windows_amd64.zip">docket-desktop_0.1.1_windows_amd64.zip</a></span><span>zip</span></div>
+      </div>
+      <p>The CLI alone: <a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket_0.1.1.pyz">docket_0.1.1.pyz</a> is one file that runs on any Python 3.11 or newer. Make it executable and run it. The Python package is <a href="https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-0.1.1-py3-none-any.whl">docket-0.1.1-py3-none-any.whl</a>.</p>
+    </section>
+
+    <section id="packages">
+      <p class="section-kicker">04 / Packages and containers</p>
+      <h2>For a package manager, a server or CI.</h2>
+      <div class="code-block">
+        <div class="code-head"><span>Debian and Ubuntu (amd64 and arm64)</span></div>
+        <pre>curl -fLO https://github.com/LangerSword/docket/releases/download/v0.1.1/docket_0.1.1_amd64.deb
+curl -fLO https://github.com/LangerSword/docket/releases/download/v0.1.1/docket-desktop_0.1.1_amd64.deb
+sudo apt install ./docket_0.1.1_amd64.deb ./docket-desktop_0.1.1_amd64.deb</pre>
+      </div>
+      <p>The CLI needs Python 3.11 or newer. The packages are built on Ubuntu 22.04, so they install on Ubuntu 22.04, Debian 12 and newer. Fedora, RHEL and openSUSE users: the <code>.rpm</code> files are on the <a href="https://github.com/LangerSword/docket/releases/tag/v0.1.1">release page</a>. Their names carry a distribution tag.</p>
+      <div class="code-block">
+        <div class="code-head"><span>Docker</span></div>
+        <pre>docker run --rm ghcr.io/langersword/docket --version
+docker run -p 8765:8765 ghcr.io/langersword/docket</pre>
+      </div>
+      <div class="code-block">
+        <div class="code-head"><span>GitHub Actions</span></div>
+        <pre>- uses: LangerSword/docket/action@v0.1.1</pre>
+      </div>
+      <p>The full guide, with Arch, Homebrew, Scoop and building from source, is <a class="text-link" href="https://github.com/LangerSword/docket/blob/main/INSTALL.md">INSTALL.md <span aria-hidden="true">↗</span></a></p>
+    </section>
+
+    <section id="verify">
+      <p class="section-kicker">05 / Check what you downloaded</p>
+      <h2>Two checks, both short.</h2>
+      <div class="code-block">
+        <div class="code-head"><span>Linux, and macOS with shasum</span></div>
+        <pre>sha256sum -c --ignore-missing SHA256SUMS          # macOS: shasum -a 256 -c SHA256SUMS
+gh attestation verify docket-tui_0.1.1_linux_amd64.tar.gz --repo LangerSword/docket</pre>
+      </div>
+      <p>The first proves the file is the one the release lists. The second proves GitHub Actions built it from this repository.</p>
+    </section>
+
+    <section id="limits">
+      <p class="section-kicker">06 / What is not tested</p>
+      <h2>Honest limits.</h2>
+      <ul class="limits-list">
+        <li><strong>The Windows PowerShell script is untested.</strong> It mirrors the shell installer, which is tested, but nobody has run it on Windows. The portable zip needs no script.</li>
+        <li><strong>The macOS desktop app is not signed.</strong> It is a plain executable, so the first launch from Finder needs a right-click and Open.</li>
+        <li><strong>Homebrew, Scoop and winget are not published.</strong> The manifests are generated for each release, but no tap, bucket or winget entry exists yet.</li>
+        <li><strong>The desktop window needs a display.</strong> Over SSH or in a container it does not open. Run the program with <em>--version</em> to check the binary itself.</li>
+      </ul>
+    </section>
+
+    <footer class="docs-foot">
+      <p>MIT / built for Toggle Wars, Track 03 / 2026</p>
+      <div><a href="../">Site</a><a href="../docs/">Docs</a><a href="https://github.com/LangerSword/docket">GitHub</a></div>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

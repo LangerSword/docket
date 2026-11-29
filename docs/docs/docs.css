@@ -100,3 +100,10 @@ code { font-family: var(--font-mono); background: var(--raise-2); padding: 1px 0
 .toc a { min-height: max(44px, 2.75rem); display: flex; align-items: center; }
 .toc-note a, .text-link, .docs-foot a, .faq-item a { display: inline-flex; align-items: center; min-height: max(44px, 2.75rem); }
 .docs-foot div { gap: 0.5rem 1.25rem; flex-wrap: wrap; }
+
+/* The install page is mostly links. On a touch screen each one is a real target, so it gets the height for it. */
+.install-page .feature-row a { overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .install-page .feature-row a, .install-page .docs-nav a, .install-page .toc a { display: inline-block; padding-block: 0.85rem; }
+  .install-page .feature-row > span { min-width: 0; }
+}
