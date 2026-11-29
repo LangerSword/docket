@@ -117,6 +117,10 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+      # scripts/release.py runs here too, and the runner's python3 on ubuntu-22.04 is 3.10.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       # Not "everything in the run": the docker job uploads a build record of its own, with a "~"
       # in its name, and downloading it failed after five retries. Take only what this job builds from.
       - uses: actions/download-artifact@v4
@@ -137,6 +141,9 @@ jobs:
         run: python3 scripts/release.py portable --dist dist/release
       - name: Debian packages
         run: python3 scripts/release.py debs --dist dist/release
+      - name: Checksums of the archives
+        # The RPM build checks the archives it packages against SHA256SUMS, so the file has to exist first.
+        run: python3 scripts/release.py sums dist/release
       - name: RPM packages
         run: |
           sh packaging/rpm/build.sh dist/release
