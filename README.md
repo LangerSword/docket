@@ -78,16 +78,16 @@ The release page contains the CLI, terminal UI, desktop app and packages. It als
 
 ```sh
 # CLI as one file
-curl -fLO https://github.com/LangerSword/docket/releases/latest/download/docket_<version>.pyz
-chmod +x docket_<version>.pyz
-./docket_<version>.pyz --version
+curl -fLO https://github.com/LangerSword/docket/releases/latest/download/docket_0.1.0.pyz
+chmod +x docket_0.1.0.pyz
+./docket_0.1.0.pyz --version
 
 # Terminal UI, Linux amd64 archive
-tar -xzf docket-tui_<version>_linux_amd64.tar.gz
+tar -xzf docket-tui_0.1.0_linux_amd64.tar.gz
 ./docket-tui
 
 # Desktop app, Linux amd64 archive
-tar -xzf docket-desktop_<version>_linux_amd64.tar.gz
+tar -xzf docket-desktop_0.1.0_linux_amd64.tar.gz
 ./docket-desktop
 ```
 
