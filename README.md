@@ -54,17 +54,29 @@ https://docket.langersword.in/app/
 The [release page](https://github.com/LangerSword/docket/releases/latest) has the CLI, TUI, desktop app, Debian packages, Windows archives and `SHA256SUMS`.
 
 <details>
-<summary><strong>Gallery: the experiment, the variant, the control</strong> (3 images)</summary>
+<summary><strong>Gallery: console, TUI, Flagsmith, storefront</strong> (5 images)</summary>
 
 <br>
 
 <p align="center">
-<a href="docs/media/flagsmith-express.png"><img src="docs/media/flagsmith-express.png" width="32%" alt="Flagsmith Experimentation screen for express checkout"></a>
-<a href="docs/shop-red.png"><img src="docs/shop-red.png" width="32%" alt="Storefront serving the red checkout variant"></a>
-<a href="docs/shop-control.png"><img src="docs/shop-control.png" width="32%" alt="Storefront serving the control checkout variant"></a>
+<a href="docs/media/console.png"><img src="docs/media/console.png" width="88%" alt="Docket web console showing a blocked recorded release"></a>
 </p>
 
-<p align="center"><sub>Flagsmith Experimentation: 1,600 shoppers, +151.2% lift, &gt;99% chance to win. Storefront: red variant. Storefront: control.</sub></p>
+<p align="center"><sub><strong>Web console.</strong> One blocked case, one winner, eleven audit checks, and a release that cannot ship.</sub></p>
+
+<p align="center">
+<a href="docs/media/tui.png"><img src="docs/media/tui.png" width="48%" alt="Docket terminal UI showing a blocked release"></a>
+<a href="docs/media/flagsmith-express.png"><img src="docs/media/flagsmith-express.png" width="48%" alt="Flagsmith Experimentation screen for express checkout"></a>
+</p>
+
+<p align="center"><sub><strong>Terminal.</strong> The same release in the TUI. <strong>Flagsmith.</strong> 1,600 shoppers, +151.2% lift.</sub></p>
+
+<p align="center">
+<a href="docs/shop-red.png"><img src="docs/shop-red.png" width="48%" alt="Storefront serving the red checkout variant"></a>
+<a href="docs/shop-control.png"><img src="docs/shop-control.png" width="48%" alt="Storefront serving the control checkout variant"></a>
+</p>
+
+<p align="center"><sub><strong>Storefront.</strong> The red variant and the control, served by the same Flagsmith flag.</sub></p>
 
 </details>
 
