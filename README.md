@@ -123,6 +123,16 @@ The TUI and desktop app use the same release engine and API. The TUI accepts
 mouse input and offers an optional command prompt. The desktop app keeps local
 profiles and records.
 
+## Agent Skill: Toggle Witness
+
+`skills/toggle-witness/` is an Agent Skill for the Flagsmith CLI. It takes an agent through one complete job: inspect and snapshot a multivariate flag, sample identities through `flagsmith evaluate`, compare the observed split with the requested split, request a human approval token, apply one gradual step, and keep the exact rollback state.
+
+It refuses a flag with segment overrides, refuses a missing approval token, and never deletes a flag. The demo transcript is six lines. The skill keeps the identity loop in the shell, so the model sees only the summary.
+
+- [Skill](skills/toggle-witness/SKILL.md)
+- [Setup and workflow](skills/toggle-witness/README.md)
+- [Demo video](skills/toggle-witness/demo/toggle-witness-demo.mp4)
+
 ## GitHub Action
 
 ```yaml
