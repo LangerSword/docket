@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Docket film</title>
+<style>
+  :root { --acc:#ff4b2b; --green:#3ddc97; --amber:#ffb454; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { width:1920px; height:1080px; overflow:hidden; background:#0b0c0f; }
+  body { font-family:'Noto Sans','DejaVu Sans',sans-serif; }
+  #stage { position:absolute; inset:0; width:1920px; height:1080px; overflow:hidden; }
+  .ch { position:absolute; inset:0; display:none; }
+  .ch.light { background:#e4e7e2; color:#0e1013; }
+  .ch.dark  { background:#0b0c0f; color:#f2f2ee; }
+  .mark { position:absolute; left:110px; top:34px; font:500 22px 'JetBrains Mono NF','JetBrains Mono',monospace; letter-spacing:.04em; opacity:.55; }
+  .mark b { color:var(--acc); font-weight:700; }
+  .hl { position:absolute; left:110px; top:62px; width:1700px; font:400 150px/1 'League Gothic','Noto Sans',sans-serif; letter-spacing:.005em; white-space:nowrap; }
+  .hl.sm { font-size:118px; top:70px; }
+  .hl .w { display:inline-block; margin-right:.22em; opacity:0; transform:translateY(26px); }
+  .hl .acc { font:italic 400 .86em 'Noto Serif','DejaVu Serif',serif; color:var(--acc); letter-spacing:0; }
+  .pill { position:absolute; left:110px; bottom:44px; padding:14px 28px; border-radius:40px; font:500 29px 'Noto Sans',sans-serif; opacity:0; }
+  .light .pill { background:#0e1013; color:#f2f2ee; }
+  .dark .pill  { background:#f2f2ee; color:#0e1013; }
+  .term { position:absolute; left:110px; top:290px; width:1700px; height:640px; background:#0b0c0f; border-radius:16px; padding:34px 44px; overflow:hidden;
+          box-shadow:0 30px 80px rgba(0,0,0,.28); font:400 21px/30px 'JetBrains Mono NF','JetBrains Mono',monospace; color:#d7d9dc; transform-origin:50% 50%; }
+  .dark .term { box-shadow:0 0 0 1px #23262c; background:#101216; }
+  .term .ln { white-space:pre; opacity:0; position:relative; }
+  .term .ln.on { opacity:1; }
+  .term .prompt { color:#6b7280; } .term .cmd { color:#f2f2ee; font-weight:700; }
+  .term .pass { color:var(--green); } .term .block { color:#ff5c4a; font-weight:700; } .term .warn { color:var(--amber); }
+  .term .fix { color:#9aa0a8; } .term .win { color:var(--green); font-weight:700; } .term .bad { color:#ff5c4a; font-weight:700; } .term .mid { color:var(--amber); font-weight:700; }
+  .term .dim { opacity:.38 !important; } .term .hot { background:linear-gradient(90deg,rgba(255,75,43,.20),rgba(255,75,43,0) 70%); box-shadow:inset 4px 0 0 var(--acc); }
+  .big { position:absolute; left:110px; top:290px; width:1700px; font:400 340px/1 'League Gothic','Noto Sans',sans-serif; }
+  .bigsub { position:absolute; left:116px; font:500 40px 'Noto Sans',sans-serif; opacity:.7; }
+  .code { position:absolute; background:#0b0c0f; border-radius:16px; padding:30px 38px; font:400 25px/37px 'JetBrains Mono NF','JetBrains Mono',monospace; color:#d7d9dc; white-space:pre; overflow:hidden; box-shadow:0 30px 80px rgba(0,0,0,.28); }
+  .code .k { color:#8fb4ff; } .code .s { color:#ffb454; } .code .n { color:#3ddc97; } .code .c { color:#6b7280; }
+  .card { position:absolute; background:#f4f5f1; border-radius:16px; padding:34px 44px; box-shadow:0 20px 60px rgba(0,0,0,.14); }
+  .dark .card { background:#14171c; box-shadow:0 0 0 1px #23262c; }
+  .row { display:flex; align-items:baseline; gap:24px; font:400 32px/1 'Noto Sans',sans-serif; padding:15px 0; border-bottom:1px solid rgba(0,0,0,.12); opacity:0; }
+  .dark .row { border-color:rgba(255,255,255,.12); }
+  .row .a { width:560px; font-weight:600; } .row .b { flex:1; color:#4b525a; } .dark .row .b { color:#a6acb4; }
+  .row .c { width:360px; font:700 30px 'JetBrains Mono NF','JetBrains Mono',monospace; text-align:right; }
+  .row .c.g { color:#12a06b; } .row .c.r { color:var(--acc); } .row .c.y { color:#c98a00; }
+  .vid { position:absolute; left:110px; top:235px; width:1700px; height:700px; background:#0b0c0f; border-radius:16px; box-shadow:0 30px 80px rgba(0,0,0,.35); }
+  .dots { position:absolute; left:110px; top:270px; }
+  .dots i { position:absolute; width:46px; height:46px; border-radius:50%; background:#2a2f37; }
+  .nums { position:absolute; left:1060px; top:260px; width:750px; }
+  .nums .n1 { font:400 260px/1 'League Gothic'; } .nums .n2 { font:500 38px/1.3 'Noto Sans'; opacity:.75; margin-top:6px; }
+  .end { position:absolute; left:110px; top:250px; font:400 330px/1 'League Gothic'; }
+  .endsub { position:absolute; left:116px; font:500 44px/1.35 'Noto Sans'; }
+  .endlink { position:absolute; left:116px; font:600 40px 'JetBrains Mono NF','JetBrains Mono',monospace; color:var(--acc); }
+</style>
+<script src="data.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+const D = window.DATA, CAP = D.captures;
+const clamp = (v, a=0, b=1) => Math.max(a, Math.min(b, v));
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const CMD_SPEED = 38; // characters per second
+const typeTime = s => Math.min(s.length / CMD_SPEED, 1.3);
+
+function lineClass(l) {
+  if (/^\[PASS/.test(l)) return 'pass';
+  if (/^\[BLOCK/.test(l)) return 'block';
+  if (/^\[WARN/.test(l)) return 'warn';
+  if (/^\s+fix:/.test(l)) return 'fix';
+  if (/DECISION: WINNER|DECISION RECORD: VALID|^PASS:/.test(l)) return 'win';
+  if (/DECISION: (GUARDRAIL|LOSING|BROKEN)|BLOCKED|INVALID/.test(l)) return 'bad';
+  if (/INCONCLUSIVE|COLLECTING/.test(l)) return 'mid';
+  return '';
+}
+
+// ---- chapter table: one entry per chapter, every on-screen string comes from here or from DATA
+const C = [
+ {t:[0,4],     th:'dark',  hl:['The dashboard says', '*ship it.*'], big:{text:D.dash.lift, fn: e => `+${(parseFloat(D.dash.lift) * e).toFixed(1)}%`, sub:`lift. ${D.dash.chance} chance to win.`}},
+ {t:[4,9],     th:'dark',  hl:['Refunds went', `*${Math.round(D.dash.refund_x)}x.*`], big:{text:`${D.dash.refund_control.toFixed(1)}% → ${D.dash.refund_treat.toFixed(1)}%`, fn: e => `${D.dash.refund_control.toFixed(1)}% → ${(D.dash.refund_control + (D.dash.refund_treat - D.dash.refund_control) * e).toFixed(1)}%`, sub:'refund requests, control and treatment, as Flagsmith recorded them. Nobody was looking at that metric.'}, pill:'Same experiment. Another metric.'},
+ {t:[9,16],    th:'light', hl:['Docket', '*refuses the release.*'], term:'gate_guardrail', hot:/GUARDRAIL|wrong way/, pill:'Release decisions for Flagsmith experiments.'},
+ {t:[16,22],   th:'light', hl:['A number is not', '*a decision.*'], json:D.results_row, pill:'Flagsmith computes it. Somebody has to decide.'},
+ {t:[22,29],   th:'light', hl:['Wiring lies', '*quietly.*'], term:'audit_keyless', hot:/BLOCK|fix:/, pill:'A variation with no key records nothing.'},
+ {t:[29,36],   th:'light', hl:['One typo.', '*Zero conversions.*'], term:'audit_typo', hot:/BLOCK|fix:/, pill:'purchase_complete is not purchase_completed.'},
+ {t:[36,43],   th:'light', hl:['Wrong events URL.', '*Wrong cloud.*'], term:'audit_cloud', hot:/events url|Cloud|fix: point/, pill:'Self-hosted events sent to Flagsmith Cloud go nowhere.'},
+ {t:[43,49],   th:'dark',  hl:['No approval step.', '*No record.*'], big:{text:'Nothing to stop it.', sub:'Free self-hosted Flagsmith has no approval workflow, and nothing records who shipped what.', small:true}, pill:'That is the gap Docket fills.'},
+ {t:[49,57],   th:'light', hl:['Flagsmith', '*runs it.*'], stack:true, pill:'Open source. Self-hosted. No account.'},
+ {t:[57,63],   th:'light', hl:['Docket', '*reads it.*'], term:'gate_lift', hot:/WINNER|bold_cta/, pill:'Read only until you say ship.'},
+ {t:[63,71],   th:'light', hl:['Seven states.', '*One exit code.*'], states:true, pill:'Nothing ships on noise.'},
+ {t:[71,78],   th:'light', hl:['Audit. Gate. Ship.', '*Sign.*'], steps:true, pill:'One small binary. One GitHub Action.'},
+ {t:[78,85],   th:'dark',  hl:['A coin flip is', '*not a win.*'], term:'gate_aa', hot:/INCONCLUSIVE|crosses zero/, pill:'Same traffic in both arms. Docket says inconclusive.'},
+ {t:[85,91],   th:'dark',  hl:['A real', '*loss.*'], term:'gate_losing', hot:/LOSING|losing/, pill:'Do not ship.'},
+ {t:[91,98],   th:'dark',  hl:['Lost traffic.', '*Lost trust.*'], term:'gate_srm', hot:/BROKEN|mismatch/, pill:'The split broke, so the result is void.'},
+ {t:[98,106],  th:'light', hl:['One bad case', '*blocks the release.*'], term:'release_check', hot:/BLOCKED|guardrail metric/, pill:'A/A, a real lift and a guardrail case in one docket.'},
+ {t:[106,112], th:'light', hl:['And ship', '*refuses.*'], term:'release_ship_refused', hot:/BLOCKED/, pill:'Nothing was written to Flagsmith.'},
+ {t:[112,122], th:'light', hl:['Sixteen scenarios.', '*Sixteen right.*'], table:true, pill:'Three failed at first. We fixed Docket, not the test.'},
+ {t:[122,128], th:'light', hl:['Every experiment,', '*one axis.*'], video:true, pill:'The terminal release room.'},
+ {t:[128,135], th:'light', hl:['The audit,', '*as a matrix.*'], video:true, pill:'Click anything. Type nothing.'},
+ {t:[135,141], th:'dark',  hl:['Before:', '*half of them.*'], dots:'before', pill:'200 fresh users through the real Flagsmith SDK.'},
+ {t:[141,151], th:'dark',  hl:['Press', '*s.*'], video:true, pill:'Ship needs a cleared release and a typed SHIP.'},
+ {t:[151,158], th:'dark',  hl:['After:', '*all of them.*'], dots:'after', pill:'The experiment\'s own rollout moved.'},
+ {t:[158,165], th:'light', hl:['REST said done.', '*Users said no.*'], bug:true, pill:'Found on a real Flagsmith. Fixed and tested.'},
+ {t:[165,171], th:'light', hl:['A signed record.', '*Edit one digit.*'], term2:['verify_ok','verify_tampered'], pill:'HMAC-SHA256 over the whole decision.'},
+ {t:[171,177], th:'light', hl:['Install it', '*your way.*'], install:true, pill:'Checksummed. Built from one script.'},
+ {t:[177,180], th:'dark',  end:true},
+];
+
+const stage = document.getElementById('stage');
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+function headline(parts, small) {
+  const h = el('div', 'hl' + (small ? ' sm' : ''));
+  const words = [];
+  parts.forEach(p => {
+    const acc = /^\*.*\*$/.test(p);
+    const text = acc ? p.slice(1, -1) : p;
+    text.split(' ').forEach(w => { const s = el('span', 'w' + (acc ? ' acc' : ''), esc(w)); h.appendChild(s); words.push(s); });
+  });
+  return {h, words};
+}
+
+// size monospace text from the longest line and the line count: 0.6em per character, 1.5 line height
+function termSize(lens, nlines, maxH, maxW) {
+  return Math.max(17, Math.min(30, Math.floor(maxW / (Math.max(...lens) * 0.6)), Math.floor(maxH / (nlines * 1.5))));
+}
+function setTermSize(t, size) { t.style.fontSize = size + 'px'; t.style.lineHeight = Math.round(size * 1.5) + 'px'; }
+function fitTerm(t, lens, nlines, maxH, maxW) { setTermSize(t, termSize(lens, nlines, maxH, maxW)); }
+
+// Chapters that share one terminal panel. The panel does not change between them (same size, same place, one
+// continuous camera push); only its contents do, so a cut inside a group reads as the same object doing the next thing.
+const GROUPS = {audit: [22, 29, 36], gates: [78, 85, 91], release: [98, 106]};
+const GR = {};  // group name -> [start, end] of the whole group
+
+function build() {
+  C.forEach((c, i) => {
+    c.node = el('div', 'ch ' + (c.th || 'dark'));
+    c.node.appendChild(el('div', 'mark', '<b>docket</b>.'));
+    if (c.hl) { const {h, words} = headline(c.hl, c.video || c.dots); c.words = words; c.node.appendChild(h); }
+    if (c.pill) { c.pillEl = el('div', 'pill', esc(c.pill)); c.node.appendChild(c.pillEl); }
+    c.rows = [];
+    if (c.big) {
+      const b = el('div', 'big', esc(c.big.text)); b.style.top = (c.big.small ? '330px' : '280px'); if (c.big.small) b.style.fontSize = '230px';
+      b.style.color = c.big.small ? '#f2f2ee' : 'var(--acc)'; c.bigEl = b; c.node.appendChild(b);
+      const s = el('div', 'bigsub', esc(c.big.sub)); s.style.top = (c.big.small ? '620px' : '640px'); s.style.width = '1500px'; c.subEl = s; c.node.appendChild(s);
+    }
+    if (c.term) {
+      const cap = CAP[c.term], t = el('div', 'term'); c.termEl = t;
+      const lines = [`<span class="prompt">$ </span><span class="cmd" data-type="1"></span>`];
+      c.cmdText = cap.cmd;
+      // A line longer than the panel is cut with an ellipsis for display only; the capture file keeps every byte.
+      const shown = cap.out.split('\n').map(l => l.length > 118 ? l.slice(0, 117) + '…' : l);
+      shown.forEach(l => lines.push(`<span class="${lineClass(l)}">${esc(l)}</span>`));
+      lines.forEach((html, k) => { const ln = el('div', 'ln', html); if (k > 0 && c.hot && c.hot.test(cap.out.split('\n')[k-1])) ln.dataset.hot = '1'; t.appendChild(ln); c.rows.push(ln); });
+      c.fit = termSize([cap.cmd.length + 2, ...shown.map(l => l.length)], c.rows.length, 560, 1610);
+      const hotIdx = c.rows.map((r, k) => r.dataset.hot ? k : -1).filter(k => k > 0);
+      if (hotIdx.length) {   // the camera push later aims at the middle of the lines that matter
+        const mid = hotIdx.reduce((a, b) => a + b, 0) / hotIdx.length;
+        c.hotOrigin = `28% ${Math.min(80, ((mid + 1.1) / (c.rows.length + 0.4)) * 100).toFixed(1)}%`;
+      }
+      c.node.appendChild(t);
+    }
+    if (c.term2) {
+      c.termEls = c.term2.map((name, k) => {
+        const cap = CAP[name], t = el('div', 'term'); t.style.width = '830px'; t.style.left = (110 + k * 870) + 'px'; t.style.height = '420px'; t.style.top = '330px';
+        const l0 = el('div', 'ln', `<span class="prompt">$ </span><span class="cmd"></span>`);
+        const l1 = el('div', 'ln', `<div class="${lineClass(cap.out.split('\n')[0])}" style="font-size:52px;line-height:1.3;margin-top:40px">${esc(cap.out.split('\n')[0])}</div><div style="font-size:34px;margin-top:20px;color:#9aa0a8">exit ${cap.exit}</div>`);
+        t.style.fontSize = '30px'; t.style.lineHeight = '44px';
+        t.appendChild(l0); t.appendChild(l1); c.node.appendChild(t); return {t, l0, l1, cmd: cap.cmd, exit: cap.exit};
+      });
+    }
+    if (c.json) {
+      const j = JSON.stringify(c.json, null, 2).split('\n');
+      const html = j.map(l => esc(l).replace(/&quot;|"([a-z_]+)":/g, (m, k) => k ? `<span class="k">"${k}"</span>:` : m)
+                                    .replace(/: ([-0-9.e]+)(,?)$/, (m, n, cm) => `: <span class="n">${n}</span>${cm}`)
+                                    .replace(/"(treatment|control)"/, '<span class="s">"$1"</span>')).join('\n');
+      const box = el('div', 'code', html); box.style.cssText += 'left:110px;top:300px;width:1100px;height:560px;'; c.jsonEl = box; c.node.appendChild(box);
+      const note = el('div', 'bigsub', 'This is all Flagsmith gives you:<br>a probability.'); note.style.cssText += 'left:1290px;top:360px;font-size:46px;width:520px;opacity:.9;font-weight:600;line-height:1.35;'; c.noteEl = note; c.node.appendChild(note);
+    }
+    if (c.stack) {
+      const sdk = `from flagsmith import Flagsmith
+from flagsmith.analytics import EventProcessorConfig
+
+fs = Flagsmith(environment_key=KEY,
+  api_url="http://localhost:8100/api/v1",
+  enable_events=True,
+  event_processor_config=EventProcessorConfig(
+    events_api_url="http://localhost:8100/api/"))
+
+flags = fs.get_identity_flags(identifier=user)
+fs.track_exposure_event(feature_name=f, identifier=user, value=variant)
+fs.track_event("purchase_completed", identifier=user, value=1)`;
+      const hi = esc(sdk).replace(/(&quot;|")([^"&]*)(&quot;|")|(from|import)/g, (m, q1, str, q2, kw) => kw ? `<span class="k">${kw}</span>` : `<span class="s">"${str}"</span>`);
+      const a = el('div', 'code', hi);
+      a.style.cssText += 'left:110px;top:290px;width:1000px;height:600px;font-size:21px;line-height:31px;'; c.node.appendChild(a); c.a = a;
+      const rows = D.containers.map(x => `<div class="ln on" style="font-size:22px;margin-bottom:18px"><span class="pass">●</span> ${esc(x.name.replace('docket-flagsmith-',''))}<br><span class="fix" style="margin-left:34px">${esc(x.status)}</span></div>`).join('');
+      const v = D.flagsmith_version;
+      const b = el('div', 'code', `<div class="c"># self-hosted, free, no account</div><br>${rows}<br><span class="c"># GET /version</span><br>image_tag  <span class="n">${esc(v.image_tag||'')}</span><br>is_saas  <span class="n">${v.is_saas}</span>   is_enterprise  <span class="n">${v.is_enterprise}</span><br>experimentation  <span class="n">${v.experimentation_enabled}</span>`);
+      b.style.cssText += 'left:1150px;top:290px;width:660px;height:600px;font-size:22px;line-height:32px;'; c.node.appendChild(b); c.b = b;
+    }
+    if (c.states) {
+      const S = [['unreachable','results not computed yet','3',''],['broken','dead arm, sample ratio mismatch, no exposures','2','r'],['collecting','below the sample floors','1','y'],['losing','the treatment loses','2','r'],['guardrail','a winner that hurt another metric','2','r'],['inconclusive','the interval still crosses zero','1','y'],['winner','interval clear of zero, guardrails clean','0','g']];
+      const box = el('div', 'card'); box.style.cssText += 'left:110px;top:290px;width:1700px;height:640px;padding:22px 44px;';
+      S.forEach(r => { const row = el('div', 'row', `<div class="a">${r[0]}</div><div class="b">${r[1]}</div><div class="c ${r[3]}">exit ${r[2]}</div>`); row.style.padding = '19px 0'; box.appendChild(row); c.rows.push(row); });
+      c.node.appendChild(box);
+    }
+    if (c.steps) {
+      const L = CAP;
+      const ship = 'Release shipped. Signed record saved.';
+      const S = [['docket audit', L.audit_clean.out.split('\n').slice(-1)[0], 'g'], ['docket gate', L.gate_lift.out.split('\n')[0], 'g'], ['docket ship --confirm --sign', ship, 'g'], ['docket verify', L.verify_ok.out.split('\n')[0], 'g']];
+      const box = el('div', 'card'); box.style.cssText += 'left:110px;top:310px;width:1700px;height:560px;padding:30px 44px;';
+      S.forEach(r => { const row = el('div', 'row', `<div class="a" style="width:620px;font:600 30px 'JetBrains Mono NF','JetBrains Mono',monospace">${esc(r[0])}</div><div class="b" style="font-size:30px">${esc(r[1])}</div>`); row.style.padding = '34px 0'; box.appendChild(row); c.rows.push(row); });
+      c.node.appendChild(box);
+    }
+    if (c.table) {
+      const T = [['A/A, five replicates','no effect','inconclusive, never a winner','g'],['Real lift, 10% to 15%','+50%','winner','g'],['Lift with refund regression','refunds 2% to 10%','guardrail, refused','g'],['Keyless variation','nothing recorded','audit BLOCK, with the fix','g'],['Misspelled metric event','zero conversions','audit BLOCK, with the fix','g'],['Real loss, 10% to 6%','-39%','losing','g'],['30% of exposures lost','broken split','broken (sample ratio)','g'],['Primary metric listed second','results order is random','winner, on the right metric','g'],['Lower is better, real gain','errors 10% to 6%','winner (was: losing)','y'],['Too little traffic','70 users','collecting (was: a crash)','y'],['Null results from Flagsmith','below the floors','collecting (was: a crash)','y']];
+      const box = el('div', 'card'); box.style.cssText += 'left:110px;top:270px;width:1700px;height:680px;padding:16px 44px;';
+      T.forEach(r => { const row = el('div', 'row', `<div class="a" style="width:600px;font-size:29px">${r[0]}</div><div class="b" style="font-size:27px">${r[1]}</div><div class="c ${r[3]}" style="width:560px;font-size:26px">${r[2]}</div>`); row.style.padding = '12px 0'; box.appendChild(row); c.rows.push(row); });
+      c.node.appendChild(box);
+    }
+    if (c.video) { c.node.appendChild(el('div', 'vid')); }
+    if (c.dots) {
+      const total = D.users, bw = D.before['bold-cta-v2'] || 0;
+      // a fixed shuffle so the same user stays the same dot in both chapters
+      let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const order = Array.from({length: total}, (_, k) => k).sort(() => rnd() - .5);
+      const winnerBefore = new Set(order.slice(0, bw));
+      c.dotEls = [];
+      const wrap = el('div', 'dots'); wrap.style.width = '920px'; wrap.style.height = '480px';
+      for (let k = 0; k < total; k++) { const d = el('i'); const col = k % 20, row = Math.floor(k / 20); d.style.left = (col * 46) + 'px'; d.style.top = (row * 46) + 'px'; d.style.transform = 'scale(.78)'; d.dataset.k = k; wrap.appendChild(d); c.dotEls.push(d); }
+      c.node.appendChild(wrap); c.winnerBefore = winnerBefore;
+      const n = el('div', 'nums');
+      if (c.dots === 'before') n.innerHTML = `<div class="n1" style="color:#f2f2ee">${D.before['bold-cta-v2'] || 0}<span style="font-size:90px;opacity:.5"> / ${total}</span></div><div class="n2">got the winner.<br>${D.before['control'] || 0} got control.</div>`;
+      else n.innerHTML = `<div class="n1" style="color:var(--acc)">${D.after['bold-cta-v2'] || 0}<span style="font-size:90px;opacity:.55;color:#f2f2ee"> / ${total}</span></div><div class="n2">fresh users, every one on the winner.<br>Flagsmith says the experiment is <b>completed</b>.</div>`;
+      c.node.appendChild(n); c.numEl = n;
+    }
+    if (c.bug) {
+      const a = el('div', 'card'); a.style.cssText += 'left:110px;top:300px;width:820px;height:520px;';
+      a.innerHTML = `<div class="bigsub" style="position:static;opacity:.6;font-size:30px">Flagsmith's REST API</div><div style="font:400 120px/1.05 'League Gothic';margin-top:14px">completed.<br>100%.</div><div class="bigsub" style="position:static;margin-top:20px;font-size:30px">experiment status, rollout allocation</div>`;
+      const b = el('div', 'card'); b.style.cssText += 'left:990px;top:300px;width:820px;height:520px;';
+      b.innerHTML = `<div class="bigsub" style="position:static;opacity:.6;font-size:30px">The SDK, asking real users</div><div style="font:400 120px/1.05 'League Gothic';margin-top:14px;color:var(--acc)">94 of 200<br>got the winner.</div><div class="bigsub" style="position:static;margin-top:20px;font-size:30px">the rest kept the old split: the experiment's rollout outranks the default</div>`;
+      c.node.appendChild(a); c.node.appendChild(b); c.cards = [a, b];
+      const f = el('div', 'bigsub', 'Docket now moves the experiment\'s own rollout first. Same check: <b>200 of 200</b>.'); f.style.cssText += 'left:116px;top:860px;font-size:36px;opacity:0;width:1600px;'; c.fixEl = f; c.node.appendChild(f);
+    }
+    if (c.install) {
+      const t = el('div', 'term'); t.style.height = '560px'; t.style.top = '270px'; c.termEl = t; c.cmdText = D.install.cmd;
+      const lines = [`<span class="prompt">$ </span><span class="cmd" data-type="1"></span>`];
+      D.install.out.split('\n').forEach(l => lines.push(`<span class="${/verified|installed/.test(l) ? 'pass' : ''}">${esc(l)}</span>`));
+      lines.forEach(h => { const ln = el('div', 'ln', h); t.appendChild(ln); c.rows.push(ln); });
+      fitTerm(t, [D.install.cmd.length + 2, ...D.install.out.split('\n').map(l => l.length)], lines.length, 520, 1610);
+      const ch = el('div', 'bigsub', 'script  ·  .deb  ·  .rpm  ·  Arch  ·  Docker  ·  Windows portable zip  ·  from source'); ch.style.cssText += 'left:116px;top:870px;font-size:30px;opacity:.75;width:1700px;'; c.node.appendChild(ch);
+      c.node.appendChild(t);
+    }
+    if (c.end) {
+      c.node.appendChild(el('div', 'end', 'Docket.'));
+      const s = el('div', 'endsub', 'Release decisions for Flagsmith experiments.<br><span style="opacity:.6">Built on open-source Flagsmith.</span>'); s.style.top = '600px'; c.node.appendChild(s);
+      const l = el('div', 'endlink', 'github.com/LangerSword/docket'); l.style.top = '830px'; c.node.appendChild(l);
+      c.endEls = [c.node.querySelector('.end'), s, l];
+    }
+    stage.appendChild(c.node);
+  });
+}
+
+function revealLines(c, p, dur) {
+  // type the command, then reveal the output lines; the reveal always finishes before the chapter ends
+  const cmdSpan = c.node.querySelector('.cmd[data-type]');
+  const typeT = typeTime(c.cmdText), t0 = 0.55;
+  if (cmdSpan) cmdSpan.textContent = c.cmdText.slice(0, Math.floor(clamp((p - t0) / typeT) * c.cmdText.length));
+  c.rows[0].classList.add('on');
+  const outStart = t0 + typeT + 0.3, n = c.rows.length - 1;
+  const step = Math.min(0.08, (dur - 1.3 - outStart) / Math.max(1, n));
+  let done = true;
+  for (let k = 1; k < c.rows.length; k++) {
+    const on = p >= outStart + (k - 1) * step; c.rows[k].classList.toggle('on', on); if (!on) done = false;
+  }
+  if (c.hot) {
+    for (let k = 1; k < c.rows.length; k++) {
+      c.rows[k].classList.toggle('hot', done && !!c.rows[k].dataset.hot);
+      c.rows[k].classList.toggle('dim', done && !c.rows[k].dataset.hot);
+    }
+  }
+  return outStart + n * step;   // when the last output line has appeared
+}
+
+function render(t) {
+  C.forEach((c, i) => {
+    const on = t >= c.t[0] && t < c.t[1];
+    c.node.style.display = on ? 'block' : 'none';
+    if (!on) return;
+    const p = t - c.t[0], dur = c.t[1] - c.t[0];
+    if (c.words) c.words.forEach((w, k) => { const q = easeOut(clamp((p - k * 0.07) / 0.28)); w.style.opacity = q; w.style.transform = `translateY(${(1 - q) * 26}px)`; });
+    if (c.pillEl) { const q = easeOut(clamp((p - 0.55) / 0.3)); c.pillEl.style.opacity = q; c.pillEl.style.transform = `translateY(${(1 - q) * 14}px)`; }
+    const g = c.grp ? GR[c.grp] : null;
+    // one continuous push across a whole group, so a cut inside it does not reset the camera
+    const push = g ? 1 + 0.05 * clamp((t - g[0]) / (g[1] - g[0])) : 1 + 0.03 * (p / dur);
+    if (c.termEl) {
+      const finished = revealLines(c, p, dur);
+      // After the output lands, the camera leans into the lines that matter and everything else dims.
+      const lean = c.hotOrigin ? 1 + 0.13 * easeOut(clamp((p - finished - 0.45) / 0.9)) : 1;
+      if (c.hotOrigin) c.termEl.style.transformOrigin = c.hotOrigin;
+      c.termEl.style.transform = `scale(${push * lean})`;
+    }
+    // a small punch on every cut (not where the real recording is composited over the panel, nor inside a group)
+    if (!c.video && !c.grp) { const q = easeOut(clamp(p / 0.28)); c.node.style.transform = `scale(${1 + 0.028 * (1 - q)})`; c.node.style.transformOrigin = '50% 45%'; }
+    else c.node.style.transform = '';
+    if (c.bigEl) {
+      const q = easeOut(clamp((p - 0.3) / 0.35)); c.bigEl.style.opacity = q; c.bigEl.style.transform = `scale(${0.96 + 0.04 * q})`;
+      c.subEl.style.opacity = easeOut(clamp((p - 0.9) / 0.4)) * 0.75;
+      if (c.big.fn) c.bigEl.textContent = c.big.fn(easeOut(clamp((p - 0.3) / 1.2)));   // the number counts up to the real value
+    }
+    if (c.jsonEl) { c.jsonEl.style.opacity = easeOut(clamp((p - 0.3) / 0.4)); c.noteEl.style.opacity = easeOut(clamp((p - 1.6) / 0.5)); }
+    if (c.a) { c.a.style.opacity = easeOut(clamp((p - 0.3) / 0.4)); c.b.style.opacity = easeOut(clamp((p - 1.2) / 0.4)); }
+    if (c.rows.length && !c.term && !c.install) c.rows.forEach((r, k) => { r.style.opacity = easeOut(clamp((p - 0.4 - k * (c.table ? 0.2 : 0.35)) / 0.3)); });
+    if (c.termEls) c.termEls.forEach((o, k) => {
+      const tt = 0.5 + k * 2.4, typeT = typeTime(o.cmd); o.l0.classList.add('on');
+      o.l0.querySelector('.cmd').textContent = o.cmd.slice(0, Math.floor(clamp((p - tt) / typeT) * o.cmd.length));
+      o.l1.classList.toggle('on', p >= tt + typeT + 0.35);
+    });
+    if (c.install) { c.termEl.style.transform = `scale(${push})`; revealLines(c, p, dur); }
+    if (c.dotEls) {
+      const wave = c.dots === 'after' ? clamp((p - 1.2) / 1.6) : 0;
+      c.dotEls.forEach((d, k) => {
+        const col = k % 20, row = Math.floor(k / 20);
+        const appear = clamp((p - (c.dots === 'before' ? (row * 0.06 + col * 0.01) : 0)) / 0.25);
+        const win = c.winnerBefore.has(k); const flip = wave * 1.0 > (col + row) / 28 ? 1 : 0; // diagonal wave
+        const isWinner = c.dots === 'before' ? win : (win || flip);
+        d.style.opacity = appear; d.style.background = isWinner ? '#ff4b2b' : '#2a2f37';
+        d.style.transform = `scale(${0.78 + (isWinner && c.dots === 'after' && flip && !win ? 0.18 * Math.sin(Math.PI * clamp(wave * 1.4 - (col + row) / 40)) : 0)})`;
+      });
+      c.numEl.style.opacity = easeOut(clamp((p - 0.5) / 0.5));
+    }
+    if (c.cards) { c.cards.forEach((x, k) => { const q = easeOut(clamp((p - 0.4 - k * 1.1) / 0.4)); x.style.opacity = q; x.style.transform = `translateY(${(1 - q) * 20}px)`; }); c.fixEl.style.opacity = easeOut(clamp((p - 3.6) / 0.5)); }
+    if (c.endEls) c.endEls.forEach((x, k) => { const q = easeOut(clamp((p - 0.2 - k * 0.45) / 0.4)); x.style.opacity = q; });
+  });
+}
+
+build();
+// Assign groups and give every terminal in a group the same type size (the smallest that fits all of them).
+Object.entries(GROUPS).forEach(([name, starts]) => {
+  const members = C.filter(c => c.term && starts.includes(c.t[0]));
+  if (!members.length) return;
+  GR[name] = [Math.min(...members.map(c => c.t[0])), Math.max(...members.map(c => c.t[1]))];
+  const size = Math.min(...members.map(c => c.fit));
+  members.forEach(c => { c.grp = name; c.fit = size; });
+});
+C.forEach(c => { if (c.termEl && c.fit) setTermSize(c.termEl, c.fit); });
+window.__render = render;
+window.__filmReady = true;
+let t0 = null;
+window.__startFilm = () => { t0 = performance.now(); const tick = () => { render((performance.now() - t0) / 1000); requestAnimationFrame(tick); }; tick(); };
+window.__chapters = C.map(c => ({t: c.t, video: !!c.video}));
+render(0);
+</script>
+</body>
+</html>

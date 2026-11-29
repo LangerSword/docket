@@ -1,0 +1,44 @@
+Output .mp4 tui.mp4
+Set Shell bash
+Set FontSize 14
+Set Width 1700
+Set Height 940
+Set Padding 10
+Set TypingSpeed 60ms
+Set Theme Dracula
+Hide 
+Type clear && cd /home/lakshaya/projects/docket/demo/video/ship && PS1='$ '
+Enter 1
+Sleep 600ms
+Show 
+Sleep 800ms
+Type docket-tui
+Enter 1
+Sleep 5s
+Type n
+Sleep 1500ms
+Enter 1
+Sleep 1200ms
+Enter 1
+Sleep 1200ms
+Enter 1
+Sleep 7s
+Tab 1
+Sleep 2500ms
+Tab 1
+Sleep 1500ms
+Type s
+Sleep 3500ms
+Type SHIP
+Sleep 2000ms
+Enter 1
+Sleep 9s
+Type 2
+Sleep 3500ms
+Type 1
+Sleep 3s
+Type q
+Sleep 800ms
+File: tui.tape
+Creating tui.mp4...
+Host your GIF on vhs.charm.sh: vhs publish <file>.gif

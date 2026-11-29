@@ -1,0 +1,242 @@
+[
+ {
+  "i": 1,
+  "start": 0.0,
+  "duration": 3.0,
+  "text": "The dashboard calls this release safe."
+ },
+ {
+  "i": 2,
+  "start": 4.5,
+  "duration": 4.68,
+  "text": "Refunds go from two percent to ten. Five times."
+ },
+ {
+  "i": 3,
+  "start": 9.0,
+  "duration": 3.744,
+  "text": "Docket refuses. The guardrail moved."
+ },
+ {
+  "i": 4,
+  "start": 13.5,
+  "duration": 4.368,
+  "text": "Flagsmith gives a probability. Not a decision."
+ },
+ {
+  "i": 5,
+  "start": 18.0,
+  "duration": 3.624,
+  "text": "The console puts the whole release on one screen."
+ },
+ {
+  "i": 6,
+  "start": 22.5,
+  "duration": 4.008,
+  "text": "One blocked case. The reason is attached."
+ },
+ {
+  "i": 7,
+  "start": 27.0,
+  "duration": 3.312,
+  "text": "The guardrail metric sits on the same screen."
+ },
+ {
+  "i": 8,
+  "start": 31.5,
+  "duration": 3.528,
+  "text": "Fix the rollout. The case clears."
+ },
+ {
+  "i": 9,
+  "start": 36.0,
+  "duration": 3.864,
+  "text": "Ship needs a cleared release and a typed word."
+ },
+ {
+  "i": 10,
+  "start": 40.5,
+  "duration": 4.488,
+  "text": "The record is signed. You can verify it later."
+ },
+ {
+  "i": 11,
+  "start": 45.0,
+  "duration": 2.496,
+  "text": "Bad wiring lies quietly."
+ },
+ {
+  "i": 12,
+  "start": 49.5,
+  "duration": 3.192,
+  "text": "One typo erases every conversion."
+ },
+ {
+  "i": 13,
+  "start": 54.0,
+  "duration": 3.528,
+  "text": "The wrong events URL sends data nowhere."
+ },
+ {
+  "i": 14,
+  "start": 58.5,
+  "duration": 3.216,
+  "text": "Free Flagsmith has no approval step."
+ },
+ {
+  "i": 15,
+  "start": 63.0,
+  "duration": 2.688,
+  "text": "Flagsmith runs the experiment."
+ },
+ {
+  "i": 16,
+  "start": 67.5,
+  "duration": 2.304,
+  "text": "Docket reads the result."
+ },
+ {
+  "i": 17,
+  "start": 72.0,
+  "duration": 3.648,
+  "text": "Seven states. One exit code."
+ },
+ {
+  "i": 18,
+  "start": 76.5,
+  "duration": 4.728,
+  "text": "Audit. Gate. Ship. Sign."
+ },
+ {
+  "i": 19,
+  "start": 81.0,
+  "duration": 2.424,
+  "text": "A coin flip is not a win."
+ },
+ {
+  "i": 20,
+  "start": 85.5,
+  "duration": 2.664,
+  "text": "A real loss is not a launch."
+ },
+ {
+  "i": 21,
+  "start": 90.0,
+  "duration": 2.688,
+  "text": "Lost traffic voids the result."
+ },
+ {
+  "i": 22,
+  "start": 94.5,
+  "duration": 2.784,
+  "text": "One bad case blocks the release."
+ },
+ {
+  "i": 23,
+  "start": 99.0,
+  "duration": 3.744,
+  "text": "Ship refuses. Nothing is written."
+ },
+ {
+  "i": 24,
+  "start": 103.5,
+  "duration": 3.864,
+  "text": "Sixteen scenarios. Sixteen right."
+ },
+ {
+  "i": 25,
+  "start": 108.0,
+  "duration": 2.256,
+  "text": "The terminal release room."
+ },
+ {
+  "i": 26,
+  "start": 112.5,
+  "duration": 2.472,
+  "text": "The audit, as a matrix."
+ },
+ {
+  "i": 27,
+  "start": 117.0,
+  "duration": 2.208,
+  "text": "Press s. Type SHIP."
+ },
+ {
+  "i": 28,
+  "start": 121.5,
+  "duration": 3.192,
+  "text": "Before, half the users get the winner."
+ },
+ {
+  "i": 29,
+  "start": 126.0,
+  "duration": 2.352,
+  "text": "After, all of them do."
+ },
+ {
+  "i": 30,
+  "start": 130.5,
+  "duration": 3.816,
+  "text": "REST said done. Users said no."
+ },
+ {
+  "i": 31,
+  "start": 135.0,
+  "duration": 3.84,
+  "text": "Edit one digit. The signature fails."
+ },
+ {
+  "i": 32,
+  "start": 139.5,
+  "duration": 2.088,
+  "text": "Install it your way."
+ },
+ {
+  "i": 33,
+  "start": 144.0,
+  "duration": 3.576,
+  "text": "Download the record. Verify it."
+ },
+ {
+  "i": 34,
+  "start": 148.5,
+  "duration": 3.48,
+  "text": "One release. Every experiment."
+ },
+ {
+  "i": 35,
+  "start": 153.0,
+  "duration": 3.144,
+  "text": "No approval. No record."
+ },
+ {
+  "i": 36,
+  "start": 157.5,
+  "duration": 2.112,
+  "text": "Docket is the record."
+ },
+ {
+  "i": 37,
+  "start": 162.0,
+  "duration": 3.384,
+  "text": "CLI, TUI, desktop, API."
+ },
+ {
+  "i": 38,
+  "start": 166.5,
+  "duration": 1.872,
+  "text": "Docket."
+ },
+ {
+  "i": 39,
+  "start": 171.0,
+  "duration": 3.432,
+  "text": "Release decisions for Flagsmith experiments."
+ },
+ {
+  "i": 40,
+  "start": 175.5,
+  "duration": 3.792,
+  "text": "github dot com slash LangerSword slash docket."
+ }
+]
