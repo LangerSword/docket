@@ -126,7 +126,7 @@ profiles and records.
 ## GitHub Action
 
 ```yaml
-- uses: LangerSword/docket/action@v1
+- uses: LangerSword/docket/action@v0.1.0
   with:
     base: https://flagsmith.example.com
     token: ${{ secrets.FLAGSMITH_TOKEN }}
