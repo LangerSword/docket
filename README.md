@@ -1,11 +1,25 @@
-# Docket
+<div align="center">
 
-**Release decisions for Flagsmith experiments.** One docket covers every
-experiment in a release. Docket audits the wiring, gates the statistics, refuses
-the release when one case fails, and signs the decision.
+<img width="112" src="docs/assets/readme-mark.svg" alt="Docket mark">
 
-Flagsmith reports a win probability. Docket answers a different question: may
-this release proceed?
+# docket.
+
+### Release decisions for Flagsmith experiments.
+
+Audit the wiring. Gate the statistics. Refuse the release. Sign the record.
+
+[Product site](https://docket.langersword.in/) ·
+[Console](https://docket.langersword.in/app/) ·
+[Docs](https://docket.langersword.in/docs/) ·
+[Releases](https://github.com/LangerSword/docket/releases/latest)
+
+</div>
+
+---
+
+Docket reads every experiment in a release, audits the wiring, gates the results and refuses the whole release when one case fails. The result is one signed docket: what shipped, what was blocked and why.
+
+Flagsmith reports a win probability. Docket answers a different question: **may this release proceed?**
 
 ```text
 $ docket --config demo/docket.release.toml release check
@@ -16,31 +30,39 @@ RELEASE: BLOCKED  (exit 2)  demo-release
     refund_requested moved the wrong way: [+205.4%, +1189.0%]
 ```
 
-[Product site](https://langersword.github.io/docket/) ·
-[Console](https://langersword.github.io/docket/app/) ·
-[Docs](https://langersword.github.io/docket/docs/) ·
-[Releases](https://github.com/LangerSword/docket/releases/latest)
+One winning case cannot rescue one failed guardrail. The release stays blocked, no flag is written, and the refusal is recorded.
+
+## Quickstart
+
+```sh
+# 1. Install the CLI as one file
+curl -fLO https://github.com/LangerSword/docket/releases/latest/download/docket_0.1.1.pyz
+chmod +x docket_0.1.1.pyz
+./docket_0.1.1.pyz --version
+
+# 2. Run the self-hosted demo
+git clone https://github.com/LangerSword/docket
+cd docket
+make demo
+
+# 3. Open the console
+https://docket.langersword.in/app/
+```
+
+`make demo` starts self-hosted Flagsmith, seeds three experiments, drives 1,600 shoppers per experiment, and prints the audit and gate result. The demo produces a blocked release and a guardrail refusal. The shoppers are scripted. The experiments, events, statistics and flag writes are real Flagsmith.
+
+The [release page](https://github.com/LangerSword/docket/releases/latest) has the CLI, TUI, desktop app, Debian packages, Windows archives and `SHA256SUMS`.
 
 ## What it does
 
-Docket reads a `docket.release.toml` file. The file lists each experiment in the
-release.
+Docket reads a `docket.release.toml` file. The file lists each experiment in the release.
 
-- **Audit.** Docket checks the warehouse, rollout, variant keys, control
-  variant, metric events, events URL, traffic and sample ratio. Each failure
-  returns a fix.
-- **Gate.** Docket reads the stored experiment results and returns one of seven
-  states. Exit code `0` is the only result that allows a release.
-- **Refuse.** One broken case, losing case or guardrail blocks the whole
-  release. Docket never ships the good cases alone.
-- **Ship.** A ship requires a cleared release and a typed `SHIP` confirmation.
-  Docket writes the winner to 100 percent and stops.
-- **Record.** Docket writes one signed release record. Any edit to a number,
-  experiment ID or flag mutation invalidates the record.
-- **Ledger.** The local JSONL ledger keeps every decision. Verification works
-  offline.
-
-## How it works
+- **Audit.** Check the warehouse, rollout, variant keys, control variant, metric events, events URL, traffic and sample ratio. Each failure returns a fix.
+- **Gate.** Read the stored experiment results and return one of seven states. Exit code `0` is the only result that allows a release.
+- **Refuse.** One broken case, losing case or guardrail blocks the whole release. Docket never ships the good cases alone.
+- **Ship.** Require a cleared release and a typed `SHIP` confirmation. Write the winner to 100 percent and stop.
+- **Record.** Write one signed release record. Any edit to a number, experiment ID or flag mutation invalidates the record.
+- **Ledger.** Keep every decision in a local JSONL ledger. Verification works offline.
 
 ```text
 docket.release.toml
@@ -62,72 +84,37 @@ docket.release.toml
   signed record + ledger
 ```
 
-Three decisions carry the product:
+## Use Docket from an AI agent
 
-1. **Audit before the number.** A result from a keyless variant or a dead arm is not evidence. Docket blocks the result before the gate.
-2. **Aggregate the release, not the experiment.** A checkout winner cannot rescue an express guardrail. One refusal stops the release.
-3. **Record the decision.** Docket writes the signed record and the flag mutation. A screenshot is not a decision record.
+Paste this into an agent that can run shell commands. It does not need to read the rest of the README.
 
-## Install
-
-Download the latest release:
-
-**https://github.com/LangerSword/docket/releases/latest**
-
-The release page contains the CLI, terminal UI, desktop app and packages. It also contains the Windows archive and `SHA256SUMS`.
-
-```sh
-# CLI as one file
-curl -fLO https://github.com/LangerSword/docket/releases/latest/download/docket_0.1.0.pyz
-chmod +x docket_0.1.0.pyz
-./docket_0.1.0.pyz --version
-
-# Terminal UI, Linux amd64 archive
-tar -xzf docket-tui_0.1.0_linux_amd64.tar.gz
-./docket-tui
-
-# Desktop app, Linux amd64 archive
-tar -xzf docket-desktop_0.1.0_linux_amd64.tar.gz
-./docket-desktop
+```text
+You are inside the Docket repository. Read README.md and the release file.
+Run the demo with `make demo`. Then run `docket audit`, `docket gate`,
+`docket release check` and `docket verify`. Do not write a flag unless the
+release is CLEARED and I type SHIP. Report the docket, the exit code, the
+failing case and anything you did not verify. Do not print a token.
 ```
 
-The release page lists every platform and archive. The release notes give the
-checksum and uninstall steps.
-
-## Use
-
-```sh
-docket audit                 # check the wiring
-docket gate                  # read the decision, exit code 0..3
-docket ship --confirm        # ship only a cleared winner
-docket verify record.json    # verify one signed record
-docket ledger verify         # verify every signed record
-docket release check         # check every case in the release file
-docket release ship          # ship a cleared release
-```
-
-The browser console follows the same flow without a signup. It stores the
-Flagsmith token in memory for the tab.
+Docket is a CLI and an HTTP API. The same decision path runs in CI, the TUI and the browser console.
 
 ## Surfaces
 
 | Surface | Entry point | Notes |
 | --- | --- | --- |
-| Browser console | `/app/` | Release docket, audit, ship, signed record |
+| Browser console | `docket.langersword.in/app/` | Release docket, audit, ship, signed record |
 | Terminal UI | `docket` | Go and Charm Bubble Tea |
 | Desktop app | `docket app` | Rust and egui, local profiles and ledger |
 | HTTP API | `server/` | Stateless, public HTTPS targets only |
 | GitHub Action | `action/` | Audit and gate on a pull request |
 
-The TUI and desktop app use the same release engine and API. The TUI accepts
-mouse input and offers an optional command prompt. The desktop app keeps local
-profiles and records.
+The TUI and desktop app use the same release engine and API. The TUI accepts mouse input and an optional command prompt. The desktop app keeps local profiles and records.
 
 ## Agent Skill: Toggle Witness
 
 `skills/toggle-witness/` is an Agent Skill for the Flagsmith CLI. It completes one job. It snapshots a flag, samples identities through `flagsmith evaluate`, compares the split, requests a human approval, applies one step, and keeps the rollback state.
 
-It refuses a flag with segment overrides, refuses a missing approval token, and never deletes a flag. The demo transcript is six lines. The skill keeps the identity loop in the shell, so the model sees only the summary.
+It refuses a flag with segment overrides, refuses a missing approval token, and never deletes a flag. The demo transcript is six lines. The identity loop stays in the shell, so the model sees only the summary.
 
 - [Skill](skills/toggle-witness/SKILL.md)
 - [Setup and workflow](skills/toggle-witness/README.md)
@@ -136,7 +123,7 @@ It refuses a flag with segment overrides, refuses a missing approval token, and 
 ## GitHub Action
 
 ```yaml
-- uses: LangerSword/docket/action@v0.1.0
+- uses: LangerSword/docket/action@v0.1.1
   with:
     base: https://flagsmith.example.com
     token: ${{ secrets.FLAGSMITH_TOKEN }}
@@ -144,9 +131,9 @@ It refuses a flag with segment overrides, refuses a missing approval token, and 
     experiment: "42"
 ```
 
-The action installs Docket and runs the audit. It gates the release and fails on a non-winning result. It comments the docket on the pull request.
+The action installs Docket, runs the audit, gates the release and fails on a non-winning result. It comments the docket on the pull request.
 
-## Run the demo
+## Demo
 
 ```sh
 git clone https://github.com/LangerSword/docket
@@ -154,9 +141,9 @@ cd docket
 make demo
 ```
 
-`make demo` starts self-hosted Flagsmith, seeds three experiments, drives 1,600
-shoppers per experiment, and prints the audit and gate result. The demo produces a blocked release and a guardrail refusal. The demo scripts the shoppers. The experiments,
-events, statistics and flag writes are real Flagsmith.
+The demo stack is in `docker-compose.yml`. It runs Flagsmith, Postgres, the task processor and an instrumented shop. The first run creates the flag, metric, experiment and demo events.
+
+The three minute product film is [here](https://github.com/LangerSword/docket/releases/download/v0.1.0/docket-demo-v3.mp4).
 
 ## Verification
 
@@ -173,15 +160,12 @@ make tui-test
 make desktop-check
 ```
 
-The tests cover the seven states, guardrails, sample ratio mismatch, release
-aggregation, record signatures and ledger verification.
+The tests cover the seven states, guardrails, sample ratio mismatch, release aggregation, record signatures and ledger verification.
 
 ## Limits
 
-- Docket reads Flagsmith result snapshots. Flagsmith refreshes results at most
-  once every five minutes.
-- Docket does not replace Flagsmith. It adds the release decision, the refusal
-  and the signed record.
+- Docket reads Flagsmith result snapshots. Flagsmith refreshes results at most once every five minutes.
+- Docket does not replace Flagsmith. It adds the release decision, the refusal and the signed record.
 - Docket does not auto-ship. A human must type `SHIP` on a cleared live release.
 - The API stores no session and no token.
 - The demo shop is a fixture. It is not part of the installed product.
@@ -191,8 +175,8 @@ aggregation, record signatures and ledger verification.
 - [Terminal UI](tui/README.md)
 - [Roadmap](ROADMAP.md)
 - [API template](template.yaml)
+- [Submission notes](SUBMISSION.md)
 
-Built for **Toggle Wars, Track 03**, November 2026. MIT licence. See
-[LICENSE](LICENSE).
+Built for **Toggle Wars, Track 03**, November 2026. MIT licence. See [LICENSE](LICENSE).
 
 If Docket is useful, star the repository.
