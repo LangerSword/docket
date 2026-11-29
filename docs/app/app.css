@@ -195,3 +195,4 @@ dialog p { margin: 0 0 14px; }
   .preflight dl div { grid-template-columns: 1fr; gap: 0; }
   .top-label { display: none; }
 }
+pre.ascii .ln { display: block; min-height: 1.5em; }

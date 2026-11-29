@@ -82,9 +82,10 @@ export function evidenceHtml(c) {
   if (g) {
     const lo = Math.min(-0.25, g.lo - 0.1), hi = Math.max(g.hi * 1.05, g.tol + 0.5);
     L.push("");
-    L.push(escape(`guardrail ${g.metric}   95% [${pct(g.lo)}, ${pct(g.hi)}]   tolerance ${pct(g.tol)} (┊)`));
+    L.push(escape(`guardrail ${g.metric}   95% [${pct(g.lo)}, ${pct(g.hi)}]   tolerance ${(g.tol * 100).toFixed(1)}% (┊)`));
     L.push(`<span class="t-stop">${escape("          " + intervalLine(g.lo, g.hi, (g.lo + g.hi) / 2, { min: lo, max: hi }))}</span>`);
   }
   if (typeof v.srm_p === "number") L.push("", `<span class="t-dim">${escape(`sample ratio p = ${v.srm_p.toFixed(4)}   as of ${v.as_of || "n/a"}`)}</span>`);
-  return L.join("\n");
+  // One block per line so a viewer can reveal the evidence line by line.
+  return L.map((line) => `<span class="ln">${line}</span>`).join("");
 }

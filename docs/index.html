@@ -11,7 +11,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <meta property="og:title" content="Docket: release decisions for Flagsmith experiments">
   <meta property="og:description" content="One docket over every experiment in a release. One refused case blocks the release. The decision is signed.">
-  <meta property="og:image" content="https://langersword.github.io/docket/media/og.png">
+  <meta property="og:image" content="https://langersword.github.io/docket/media/og.png?v=2">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -25,6 +25,7 @@
 <header class="nav">
   <a class="brand" href="#top">docket<span>.</span></a>
   <nav aria-label="Site">
+    <a href="#gate">Gate</a>
     <a href="#evidence">Evidence</a>
     <a href="#states">States</a>
     <a href="#record">Record</a>
@@ -33,6 +34,7 @@
     <a href="https://github.com/LangerSword/docket" rel="noopener">GitHub</a>
   </nav>
   <a class="btn nav-cta" href="app/">Open console</a>
+  <div class="belt" aria-hidden="true"><i class="belt-fill"></i><b class="belt-crate"></b></div>
 </header>
 
 <main id="main">
@@ -56,6 +58,27 @@
       <li><b class="px">HMAC</b> signed decision record</li>
       <li><b class="px">0</b> accounts, no database</li>
     </ul>
+  </section>
+
+  <section class="gate" id="gate" aria-labelledby="h-gate">
+    <div class="gate-stage">
+      <div class="gate-copy">
+        <p class="px eyebrow">The gate / one case at a time</p>
+        <h2 id="h-gate">Every case crosses the same gate.</h2>
+        <ol class="steps" id="gate-steps">
+          <li data-stage="0"><span class="px n">01</span><div><b>Audit</b><div class="pw"><p>Eleven wiring checks run before any number is trusted: warehouse, rollout, variation keys, events URL, both arms receiving traffic.</p></div></div></li>
+          <li data-stage="1"><span class="px n">02</span><div><b id="g2-title">First case clears</b><div class="pw"><p id="g2-text">Its interval excludes zero in the expected direction and the guardrails are clean.</p></div></div></li>
+          <li data-stage="2"><span class="px n">03</span><div><b id="g3-title">Second case fails</b><div class="pw"><p id="g3-text">It wins on the primary metric, then regresses a guardrail beyond tolerance.</p></div></div></li>
+          <li data-stage="3"><span class="px n">04</span><div><b>The release is refused</b><div class="pw"><p>One refused case blocks the whole release. Docket writes no flag and exits 2.</p></div></div></li>
+          <li data-stage="4"><span class="px n">05</span><div><b>The decision is signed</b><div class="pw"><p>One HMAC-SHA256 record holds every interval and the refusal. Edit a digit and it no longer verifies.</p></div></div></li>
+        </ol>
+      </div>
+      <figure class="gate-view">
+        <canvas id="gate-canvas" role="img" aria-label="The release line, one stage at a time: audit, the first case clears, the second case fails its guardrail, the shutter drops and the release is refused, then the decision is stamped and signed."></canvas>
+        <div class="gate-readout px" aria-live="off"><span id="gate-stage">Stage 05 / 05</span><span id="gate-name">Signed</span></div>
+        <div class="gate-meter" aria-hidden="true"><i id="gate-fill"></i></div>
+      </figure>
+    </div>
   </section>
 
   <section class="evidence" id="evidence" aria-labelledby="h-evidence">
@@ -162,6 +185,7 @@ DECISION: INCONCLUSIVE  <span class="t-dim">(exit 1)</span>
 </main>
 
 <footer class="foot">
+  <div class="foot-big" aria-hidden="true"><span>docket</span><i>.</i></div>
   <p><a class="brand" href="#top">docket<span>.</span></a></p>
   <p class="px">Built for Toggle Wars, Track 03. MIT licensed.</p>
   <p><a href="https://github.com/LangerSword/docket" rel="noopener">Source</a> / <a href="docs/">Docs</a> / <a href="app/">Console</a> / <a href="https://github.com/Flagsmith/flagsmith" rel="noopener">Flagsmith</a></p>
@@ -169,6 +193,7 @@ DECISION: INCONCLUSIVE  <span class="t-dim">(exit 1)</span>
 
 <script src="assets/vendor/gsap.min.js"></script>
 <script src="assets/vendor/ScrollTrigger.min.js"></script>
+<script src="assets/vendor/lenis.min.js"></script>
 <script type="module" src="assets/site.js"></script>
 </body>
 </html>

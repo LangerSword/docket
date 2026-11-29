@@ -330,6 +330,18 @@ export class ReleaseLine {
     return this.S;
   }
 
+  /* The moments the story turns on, for a viewer that drives time from scroll:
+   * when each crate reaches the scanner, when the shutter is down, the stamp
+   * lands, and the frame that holds the finished state. */
+  moments() {
+    const edge = this.gx - 46;
+    const reach = (c) => {
+      for (let t = 0; t < this.tHalt + 2; t += 0.02) if (c + this.offset(t) >= edge) return t;
+      return this.tHalt;
+    };
+    return { t1: reach(this.c1), t2: reach(this.c2), shutter: this.tShutter + 0.35, impact: this.tImpact, end: this.loopStatic };
+  }
+
   draw(tRaw) {
     const ctx = this.ctx, s = this.scale, W = this.W, H = this.H;
     const t = ((tRaw % this.loop) + this.loop) % this.loop;

@@ -9,6 +9,9 @@ and a reachable Flagsmith. Configure with environment variables:
   DOCKET_E2E_ENV       Flagsmith environment key
   DOCKET_E2E_TOKEN     admin API token
   DOCKET_E2E_TOML      path to a release file for that environment
+  DOCKET_E2E_API       optional: a Docket API on another port, for when :8765 is taken. The console's
+                       calls to http://127.0.0.1:8765 are proxied to it by the test harness, so the
+                       page keeps its real CSP and still believes it is talking to :8765.
 
 The live check is read-only. The ship path is exercised with a mocked API
 response so the test never mutates a Flagsmith instance.
@@ -22,6 +25,7 @@ BASE = os.environ.get("DOCKET_E2E_BASE", "http://localhost:8000")
 ENV = os.environ["DOCKET_E2E_ENV"]
 TOKEN = os.environ["DOCKET_E2E_TOKEN"]
 TOML = Path(os.environ["DOCKET_E2E_TOML"]).read_text()
+API = os.environ.get("DOCKET_E2E_API", "").rstrip("/")
 SAMPLE_RECORD = json.loads((Path(__file__).resolve().parents[2] / "docs/app/sample-record.json").read_text())
 results = []
 
@@ -58,6 +62,18 @@ def fill_connection(page, token=True):
 with sync_playwright() as p:
     b = launch(p)
     ctx = b.new_context(viewport={"width": 1440, "height": 900}, permissions=["clipboard-read", "clipboard-write"])
+    if API:
+        origin = SITE.split("/", 3)[0] + "//" + SITE.split("/", 3)[2]
+
+        def proxy(route):
+            req = route.request
+            cors = {"access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type"}
+            if req.method == "OPTIONS":
+                return route.fulfill(status=204, headers=cors)
+            resp = route.fetch(url=API + req.url.split("127.0.0.1:8765", 1)[1])
+            route.fulfill(response=resp, headers={**resp.headers, **cors})
+
+        ctx.route("http://127.0.0.1:8765/**", proxy)
     page = ctx.new_page()
     errors, posts = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))

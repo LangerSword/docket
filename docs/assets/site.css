@@ -120,3 +120,65 @@ pre.term { margin: 0; padding: 14px; background: var(--field); border: 1px solid
 .nav-cta { min-height: 44px; }
 .ev-foot a, .foot a { display: inline-flex; align-items: center; min-height: 44px; }
 .foot p:last-child { display: flex; flex-wrap: wrap; gap: 0 14px; align-items: center; }
+pre.ascii .ln { display: block; min-height: 1.5em; }
+
+/* ---------- scroll system ---------- */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+
+/* progress belt: the page itself is a conveyor */
+.belt { position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; pointer-events: none; }
+.belt-fill { display: block; width: 100%; height: 3px; background: var(--ink-faint); transform-origin: 0 50%; transform: scaleX(0); }
+.belt-crate { position: absolute; top: -4px; left: 0; width: 10px; height: 10px; background: var(--ink); will-change: transform; }
+
+/* the gate: a tall wrapper with a sticky stage, driven by scroll */
+/* Static by default (no JS, reduced motion). JS adds .is-scrub to turn the section into a tall wrapper with a sticky stage. */
+main section.gate { max-width: none; padding: 0; margin: clamp(32px, 5vw, 64px) 0 0; border-top: 1px solid var(--line); position: relative; }
+main section.gate.is-scrub { height: 190svh; }
+.gate-stage {
+  padding-top: clamp(40px, 6vw, 72px); padding-bottom: clamp(24px, 4vw, 48px);
+  display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: clamp(24px, 4vw, 56px); align-items: center;
+  max-width: calc(var(--max) + var(--gutter) * 2); margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter);
+}
+.is-scrub .gate-stage { position: sticky; top: var(--nav-h); height: calc(100svh - var(--nav-h)); padding-top: 0; padding-bottom: 0; }
+.gate-copy h2 { font-size: clamp(1.8rem, 1rem + 2.6vw, 3.2rem); margin-bottom: 8px; }
+.steps { list-style: none; margin: 18px 0 0; padding: 0; }
+.steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); }
+.steps .n { color: var(--ink-faint); padding-top: 3px; }
+.steps b { display: block; font-size: var(--step-1); line-height: 1.25; margin-bottom: 6px; }
+.steps p { margin: 0; color: var(--ink-dim); font-size: var(--step--1); max-width: 50ch; }
+.pw { display: grid; grid-template-rows: 1fr; }
+.pw > p { min-height: 0; overflow: hidden; }
+.is-live .pw { grid-template-rows: 0fr; transition: grid-template-rows 0.45s var(--ease); }
+.is-live li.is-on .pw { grid-template-rows: 1fr; }
+.is-live .steps b { margin-bottom: 0; transition: margin-bottom 0.45s var(--ease); }
+.is-live li.is-on b { margin-bottom: 6px; }
+.is-live .steps li { opacity: 0.34; transition: opacity 0.35s var(--ease); }
+.is-live .steps li.is-on { opacity: 1; }
+.is-live .steps li.is-on .n { color: var(--stop); }
+.is-live .steps li.is-done .n { color: var(--go); }
+.gate-view { margin: 0; min-width: 0; }
+#gate-canvas { width: 100%; image-rendering: pixelated; border: 1px solid var(--line); background: var(--field); }
+.gate-readout { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; color: var(--ink-dim); }
+.gate-readout span:last-child { color: var(--ink); }
+.gate-meter { height: 6px; margin-top: 10px; background: var(--raise-2); }
+.gate-meter i { display: block; height: 100%; background: var(--ink); transform-origin: 0 50%; transform: scaleX(1); }
+
+/* footer wordmark */
+.foot { position: relative; overflow: hidden; }
+.foot-big { flex-basis: 100%; display: flex; align-items: baseline; font-family: var(--font-display); text-transform: uppercase; line-height: 0.8; font-size: clamp(5rem, 2rem + 24vw, 22rem); letter-spacing: -0.01em; color: var(--ink); margin: 0 0 24px -0.04em; will-change: transform; }
+.foot-big i { color: var(--stop); font-style: normal; }
+
+@media (min-width: 961px) { .foot-big { font-size: min(29rem, 31.5vw); } }
+
+@media (max-width: 960px) {
+  main section.gate.is-scrub { height: 175svh; }
+  .gate-stage { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
+  .is-scrub .gate-stage { padding-top: 14px; }
+  .gate-view { order: -1; }
+  .gate-copy h2 { font-size: clamp(1.5rem, 6vw, 2rem); }
+  .steps { margin-top: 10px; }
+  .steps li { padding: 8px 0; }
+  .steps b { font-size: var(--step-0); }
+}

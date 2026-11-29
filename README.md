@@ -17,6 +17,8 @@ DECISION: INCONCLUSIVE  (exit 1)
   rough extra identities needed on the leader: ~1783
 ```
 
+![The Docket release line: one case clears, the second fails its guardrail, the belt stops and the release is refused](docs/media/hero-loop.gif)
+
 Built for **Toggle Wars, Track 03** (build on open-source Flagsmith), November 2026.
 MIT.
 
