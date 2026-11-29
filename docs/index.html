@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0c1511">
+  <meta name="theme-color" content="#0b1020">
   <title>Docket: a release is not allowed to proceed until every case clears</title>
   <meta name="description" content="Docket audits the wiring of every Flagsmith experiment in a release, refuses the whole release when one case fails, and signs the decision. Open source, no account.">
   <link rel="canonical" href="https://langersword.github.io/docket/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <meta property="og:title" content="Docket: release decisions for Flagsmith experiments">
   <meta property="og:description" content="One docket over every experiment in a release. One refused case blocks the release. The decision is signed.">
-  <meta property="og:image" content="https://langersword.github.io/docket/media/og.png?v=2">
+  <meta property="og:image" content="https://langersword.github.io/docket/media/og.png?v=3">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -47,10 +47,23 @@
         <a class="btn" href="app/">Open the console <span class="nosign">no signup</span></a>
         <button class="btn is-line copy" type="button" data-copy='pip install "git+https://github.com/LangerSword/docket"' aria-label="Copy the install command"><span class="copy-label">Copy pip install command</span></button>
       </div>
+
+      <dl class="slip hero-slip" id="hero-slip" hidden aria-label="The recorded docket, as a slip">
+        <div><dt class="px">Release</dt><dd id="hs-release"></dd></div>
+        <div><dt class="px">State</dt><dd id="hs-state"></dd></div>
+        <div><dt class="px">Exit</dt><dd id="hs-exit"></dd></div>
+        <div><dt class="px">Cleared</dt><dd id="hs-cleared"></dd></div>
+        <div><dt class="px">Signed</dt><dd id="hs-key"></dd></div>
+      </dl>
     </div>
     <figure class="hero-line">
       <canvas id="hero-line" role="img" aria-label="A conveyor belt carries two release cases toward an inspection gate. The first clears. The second fails its guardrail, the belt stops, the shutter drops and a stamp imprints REFUSED on the release board."></canvas>
       <figcaption class="px" id="hero-cap">Case 2 of 2 failed its guardrail. The belt stops. The release is refused.</figcaption>
+      <ul class="key" aria-label="What the colours mean">
+        <li><i class="k-go"></i><b>Cleared</b><span>exit 0</span></li>
+        <li><i class="k-warn"></i><b>Held</b><span>exit 1, needs more data</span></li>
+        <li><i class="k-stop"></i><b>Refused</b><span>exit 2, nothing is written</span></li>
+      </ul>
     </figure>
     <ul class="rail" aria-label="At a glance">
       <li><b class="px">7</b> decision states</li>
@@ -60,7 +73,7 @@
     </ul>
   </section>
 
-  <section class="gate" id="gate" aria-labelledby="h-gate">
+  <section class="gate" id="gate" data-slot="gate" data-n="01" aria-labelledby="h-gate">
     <div class="gate-stage">
       <div class="gate-copy">
         <p class="px eyebrow">The gate / one case at a time</p>
@@ -81,7 +94,7 @@
     </div>
   </section>
 
-  <section class="evidence" id="evidence" aria-labelledby="h-evidence">
+  <section class="evidence" id="evidence" data-slot="evidence" data-n="02" aria-labelledby="h-evidence">
     <div class="ev-copy">
       <p class="px eyebrow">What a dashboard hides</p>
       <h2 id="h-evidence">One number is not a decision.</h2>
@@ -92,7 +105,7 @@
       </ol>
       <p class="src" id="ev-src"></p>
     </div>
-    <div class="ev-panel">
+    <div class="ev-panel slip">
       <div class="tabs" role="tablist" aria-label="Recorded cases">
         <button role="tab" id="ev-tab-0" aria-selected="true" aria-controls="ev-pane" type="button"></button>
         <button role="tab" id="ev-tab-1" aria-selected="false" aria-controls="ev-pane" type="button" tabindex="-1"></button>
@@ -105,7 +118,7 @@
     </div>
   </section>
 
-  <section class="states" id="states" aria-labelledby="h-states">
+  <section class="states" id="states" data-slot="states" data-n="03" aria-labelledby="h-states">
     <div class="st-head">
       <p class="px eyebrow">The gate</p>
       <h2 id="h-states">Seven states. One of them ships.</h2>
@@ -126,7 +139,7 @@
     </table>
   </section>
 
-  <section class="record" id="record" aria-labelledby="h-record">
+  <section class="record" id="record" data-slot="record" data-n="04" aria-labelledby="h-record">
     <div class="rec-copy">
       <p class="px eyebrow">The record</p>
       <h2 id="h-record">Edit one digit. Watch it refuse.</h2>
@@ -141,12 +154,12 @@
       </form>
       <p class="verdict-out" id="tamper-out" role="status" aria-live="polite"></p>
     </div>
-    <label class="rec-box" for="tamper-text"><span class="sr">Decision record JSON, editable</span>
+    <label class="rec-box slip" for="tamper-text"><span class="sr">Decision record JSON, editable</span>
       <textarea id="tamper-text" rows="18" spellcheck="false" wrap="off"></textarea>
     </label>
   </section>
 
-  <section class="install" id="install" aria-labelledby="h-install">
+  <section class="install" id="install" data-slot="install" data-n="05" aria-labelledby="h-install">
     <div class="in-head">
       <p class="px eyebrow">Run it</p>
       <h2 id="h-install">One binary, one Action, one browser tab.</h2>
@@ -179,7 +192,8 @@ DECISION: INCONCLUSIVE  <span class="t-dim">(exit 1)</span>
     <div class="demo">
       <h3 class="px">Or run the whole thing locally</h3>
       <pre class="term"><code><span class="t-dim">$</span> git clone https://github.com/LangerSword/docket &amp;&amp; cd docket
-<span class="t-dim">$</span> make demo   <span class="t-dim"># self-hosted Flagsmith, a sample shop, traffic, audit, gate</span></code></pre>
+<span class="t-dim">$</span> make demo
+<span class="t-dim">  # self-hosted Flagsmith, a sample shop, traffic, audit, gate</span></code></pre>
     </div>
   </section>
 </main>

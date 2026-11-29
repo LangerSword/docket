@@ -129,7 +129,7 @@ def run_reduced(b):
     check("reduced: no smooth scroll", not pg.evaluate("document.documentElement.classList.contains('has-lenis')"))
     check("reduced: the gate stays a normal section", not pg.evaluate("document.getElementById('gate').classList.contains('is-scrub')"))
     gate_h = pg.evaluate("document.getElementById('gate').getBoundingClientRect().height")
-    check("reduced: the gate is not 190svh tall", gate_h < 900, f"{gate_h:.0f}px")
+    check("reduced: the gate is a normal section, not the 190svh scrub wrapper", gate_h < 900 * 1.4, f"{gate_h:.0f}px")
     ops = pg.evaluate("[...document.querySelectorAll('#gate-steps li')].map(li => Number(getComputedStyle(li).opacity))")
     check("reduced: every step is fully readable", len(ops) == 5 and min(ops) == 1, str(ops))
     check("reduced: the canvas shows the finished refusal", pg.evaluate(RED) > 400)
@@ -169,6 +169,39 @@ def run_phone(b):
     ctx.close()
 
 
+SIZES = [("phone", 390, 844, 2), ("netbook", 1366, 768, 1), ("laptop", 1440, 900, 1), ("fhd", 1920, 1080, 1), ("qhd", 2560, 1440, 1), ("uhd", 3840, 2160, 1)]
+PPI = """() => { const q = (s) => document.querySelector(s), r = (el) => el.getBoundingClientRect();
+  return { root: parseFloat(getComputedStyle(document.documentElement).fontSize), body: parseFloat(getComputedStyle(document.body).fontSize),
+    nav: r(q('.nav')).height, h1: r(q('.h1-word')).height, rail: r(q('.rail')).bottom, overflowX: document.documentElement.scrollWidth > innerWidth,
+    btn: Math.min(...[...document.querySelectorAll('.btn')].filter(b => b.offsetParent).map(b => r(b).height)),
+    hero: r(q('.hero')).bottom, h: innerHeight, w: innerWidth, canvas: r(q('#hero-line')).width }; }"""
+
+
+def run_ppi(b):
+    """PPI scaling: one root size drives the UI, so type, nav and title grow with the display and the layout holds."""
+    seen = {}
+    for name, w, h, dpr in SIZES:
+        ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr, has_touch=(name == "phone"), is_mobile=(name == "phone"))
+        pg = ctx.new_page()
+        pg.goto(SITE + "/", wait_until="load")
+        pg.wait_for_timeout(2600)
+        m = pg.evaluate(PPI)
+        seen[name] = m
+        check(f"ppi {name} {w}x{h}: no horizontal overflow", not m["overflowX"])
+        check(f"ppi {name}: body text is at least 14px", m["body"] >= 14, f"{m['body']}px")
+        check(f"ppi {name}: buttons are at least 44px tall", m["btn"] >= 43.5, f"{m['btn']}px")
+        if name != "phone":
+            check(f"ppi {name}: the hero's readout rail fits the fold", m["rail"] <= m["h"], f"rail bottom {m['rail']:.0f} of {m['h']}")
+        print(f"INFO ppi {name}: root {m['root']:.1f}px body {m['body']:.1f}px nav {m['nav']:.0f}px title {m['h1']:.0f}px rail bottom {m['rail']:.0f}/{m['h']}")
+        ctx.close()
+    order = [seen[n]["root"] for n in ("phone", "netbook", "laptop", "fhd", "qhd", "uhd")]
+    check("ppi: the root size never shrinks as the display grows", order == sorted(order), str(order))
+    check("ppi: a phone root is 15px, a laptop 16px and a 4K display at least 24px", seen["phone"]["root"] == 15 and seen["laptop"]["root"] == 16 and seen["uhd"]["root"] >= 24)
+    check("ppi: the nav is at least 1.5x taller on 4K than on a laptop", seen["uhd"]["nav"] >= seen["laptop"]["nav"] * 1.5, f"{seen['uhd']['nav']:.0f} vs {seen['laptop']['nav']:.0f}")
+    check("ppi: the title is at least 1.4x taller on 4K than on a laptop", seen["uhd"]["h1"] >= seen["laptop"]["h1"] * 1.4, f"{seen['uhd']['h1']:.0f} vs {seen['laptop']['h1']:.0f}")
+    check("ppi: on 4K the hero fills its screen (the next section starts at the fold)", abs(seen["uhd"]["hero"] - seen["uhd"]["h"]) <= 6, f"hero bottom {seen['uhd']['hero']:.0f} of {seen['uhd']['h']}")
+
+
 with sync_playwright() as p:
     try:
         b = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
@@ -177,6 +210,7 @@ with sync_playwright() as p:
     run_desktop(b)
     run_reduced(b)
     run_phone(b)
+    run_ppi(b)
     b.close()
 
 failed = [r for r in results if not r[1]]

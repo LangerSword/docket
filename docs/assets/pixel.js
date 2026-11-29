@@ -10,19 +10,19 @@
  */
 
 export const PAL = {
-  field: "#0c1511",
-  deep: "#16251d",
-  line: "#2b4034",
-  mid: "#5c7261",
-  dim: "#8f9a8a",
-  shade: "#b4ae96",
-  ink: "#ece4cf",
-  stop: "#ff6347",
-  stopDark: "#a8341f",
-  go: "#8be0a0",
-  goDark: "#3f8a58",
-  warn: "#e8b455",
-  warnDark: "#9a7425",
+  field: "#0b1020",
+  deep: "#121a33",
+  line: "#2a3558",
+  mid: "#5d6b9a",
+  dim: "#939cba",
+  shade: "#b9bfd2",
+  ink: "#efe7d2",
+  stop: "#ff5a36",
+  stopDark: "#b13a20",
+  go: "#5be39a",
+  goDark: "#2f8a5c",
+  warn: "#ffc24a",
+  warnDark: "#a07a1f",
 };
 
 /* ---------- 5x7 bitmap font (caps, digits, a little punctuation) ---------- */
@@ -109,6 +109,36 @@ function dither(ctx, x, y, w, h, color, level) {
     for (let i = 0; i < w; i++) {
       if (BAYER[((y + j) & 3) * 4 + ((x + i) & 3)] < thr) ctx.fillRect(x + i, y + j, 1, 1);
     }
+  }
+}
+
+/* ---------- the yard behind the belt ----------
+ * Dithered sky bands, a far skyline of container stacks and two gantry cranes, all in low-contrast
+ * tones so the foreground (crates, gate, board) stays the loudest thing. Deterministic: the same
+ * width always draws the same yard. */
+function drawBackdrop(ctx, W, by) {
+  for (let i = 0; i < 6; i++) dither(ctx, 0, i * 7, W, 7, PAL.line, 0.2 - i * 0.03);
+  // far container stacks
+  let x = 3;
+  for (let n = 0; x < W; n++) {
+    const w = 12 + Math.floor(hash(n * 3.7) * 16), rows = 1 + Math.floor(hash(n * 9.1) * 3.2);
+    for (let r = 0; r < rows; r++) {
+      const yy = by - 9 * (r + 1), tone = hash(n * 5.3 + r) > 0.5 ? PAL.deep : "#0f1730";
+      px(ctx, x, yy, w, 8, tone);
+      px(ctx, x, yy, w, 1, PAL.line);
+      for (let k = 2; k < w - 1; k += 4) px(ctx, x + k, yy + 3, 1, 3, hash(n * 2.1 + k + r) > 0.7 ? PAL.mid : "#161f3f");
+    }
+    x += w + 2 + Math.floor(hash(n * 1.9) * 6);
+  }
+  // two gantry cranes: mast, jib, a hanging line and a hook
+  for (const f of [0.37, 0.7]) {
+    const cx = Math.round(W * f), top = by - 62;
+    px(ctx, cx, top, 3, 62, PAL.line);
+    px(ctx, cx - 4, top + 14, 3, 48, PAL.line);
+    px(ctx, cx - 4, top, 40, 3, PAL.line);
+    for (let i = 0; i < 40; i += 6) px(ctx, cx - 4 + i, top + 3, 1, 3, PAL.line);
+    px(ctx, cx + 28, top + 3, 1, 22, PAL.mid);
+    px(ctx, cx + 26, top + 25, 5, 3, PAL.mid);
   }
 }
 
@@ -358,6 +388,7 @@ export class ReleaseLine {
     const off = this.offset(t);
     const gx = this.gx, by = this.by;
 
+    drawBackdrop(ctx, W, by);
     drawBelt(ctx, 0, by, W, off);
     drawGround(ctx, W, H, by + 24);
     drawFlag(ctx, 14, by - 40, Math.floor(t * 3) % 2 === 0);
@@ -484,6 +515,7 @@ export function renderRelease(canvas, cases, aggregate) {
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.fillStyle = PAL.field; ctx.fillRect(0, 0, W, H);
   const by = H - 22;
+  drawBackdrop(ctx, W, by);
   drawBelt(ctx, 0, by, W, 0);
   drawGround(ctx, W, H, by + 24);
   const gx = Math.round(W * 0.74);

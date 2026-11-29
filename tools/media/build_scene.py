@@ -28,20 +28,20 @@ CSS = f"""
 @font-face {{ font-family: "Silkscreen"; src: url("{FONTS}/silkscreen-400.woff2") format("woff2"); }}
 @font-face {{ font-family: "JetBrains Mono"; src: url("{FONTS}/jetbrains-mono-latin.woff2") format("woff2"); font-weight: 100 800; }}
 * {{ box-sizing: border-box; margin: 0; }}
-html, body {{ background: #0c1511; color: #ece4cf; overflow: hidden; }}
+html, body {{ background: #0b1020; color: #efe7d2; overflow: hidden; }}
 canvas {{ display: block; image-rendering: pixelated; }}
 """
 
 OG = f"""<!doctype html><html><head><meta charset="utf-8"><style>{CSS}
 body {{ width: 1200px; height: 630px; position: relative; }}
-.frame {{ position: absolute; inset: 14px; border: 1px solid #2b4034; }}
-.kick {{ position: absolute; left: 56px; top: 44px; font: 400 20px/1 "Silkscreen"; letter-spacing: .08em; text-transform: uppercase; color: #b4ae96; }}
+.frame {{ position: absolute; inset: 14px; border: 1px solid #2a3558; }}
+.kick {{ position: absolute; left: 56px; top: 44px; font: 400 20px/1 "Silkscreen"; letter-spacing: .08em; text-transform: uppercase; color: #b9bfd2; }}
 h1 {{ position: absolute; left: 52px; top: 82px; font: 400 138px/.9 "Anton"; text-transform: uppercase; }}
-h1 i {{ color: #ff6347; font-style: normal; }}
-.sub {{ position: absolute; left: 56px; top: 218px; width: 620px; font: 500 20px/1.4 "JetBrains Mono"; color: #b4ae96; z-index: 2; }}
-.sub b {{ color: #ece4cf; font-weight: 700; }}
+h1 i {{ color: #ff5a36; font-style: normal; }}
+.sub {{ position: absolute; left: 56px; top: 218px; width: 620px; font: 500 20px/1.4 "JetBrains Mono"; color: #b9bfd2; z-index: 2; }}
+.sub b {{ color: #efe7d2; font-weight: 700; }}
 #scene {{ position: absolute; left: 240px; top: 288px; width: 900px; }}
-.tag {{ position: absolute; right: 56px; top: 46px; font: 400 17px/1 "Silkscreen"; letter-spacing: .08em; text-transform: uppercase; color: #b4ae96; }}
+.tag {{ position: absolute; right: 56px; top: 46px; font: 400 17px/1 "Silkscreen"; letter-spacing: .08em; text-transform: uppercase; color: #b9bfd2; }}
 </style></head><body>
 <div class="frame"></div>
 <div class="kick">Toggle Wars / Track 03</div>
@@ -63,8 +63,8 @@ line.draw(proxy.t);
 LOOP = f"""<!doctype html><html><head><meta charset="utf-8"><style>{CSS}
 body {{ width: 960px; height: 400px; position: relative; }}
 #scene {{ position: absolute; left: 0; top: 0; width: 960px; }}
-.cap {{ position: absolute; left: 20px; bottom: 16px; right: 20px; font: 400 14px/1 "Silkscreen"; letter-spacing: .08em; text-transform: uppercase; color: #8f9a8a; display: flex; justify-content: space-between; }}
-.cap b {{ color: #ece4cf; font-weight: 400; }}
+.cap {{ position: absolute; left: 20px; bottom: 16px; right: 20px; font: 400 14px/1 "Silkscreen"; letter-spacing: .08em; text-transform: uppercase; color: #939cba; display: flex; justify-content: space-between; }}
+.cap b {{ color: #efe7d2; font-weight: 400; }}
 </style></head><body>
 <canvas id="scene"></canvas>
 <div class="cap"><span><b>docket.</b> release line</span><span>one refused case blocks the release</span></div>

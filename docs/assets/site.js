@@ -109,6 +109,17 @@ fetch("app/demo.json").then((r) => r.json()).then((demo) => {
   pick(cases.length > 1 ? 1 : 0); // lead with the refusal
   $("ev-src").textContent = demo.source;
 
+  // The hero slip is the recorded docket itself. Nothing on it is typed in.
+  const doneCount = cases.filter((c) => c.state === "winner").length;
+  $("hs-release").textContent = demo.release.release;
+  $("hs-state").textContent = demo.release.state.toUpperCase();
+  $("hs-exit").textContent = String(demo.release.exit_code);
+  $("hs-cleared").textContent = `${doneCount} of ${cases.length}`;
+  fetch("app/sample-record.json").then((r) => r.json()).then((rec) => {
+    $("hs-key").textContent = `${rec.signature.alg} / ${rec.signature.key_id}`;
+    $("hero-slip").hidden = false;
+  }).catch(() => { $("hs-key").textContent = "unsigned"; $("hero-slip").hidden = false; });
+
   // The same recorded numbers narrate the gate and caption the hero.
   const cleared = cases.find((c) => c.state === "winner");
   const refused = cases.find((c) => parseGuardrail(c.verdict.reasons));
