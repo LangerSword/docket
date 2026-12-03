@@ -196,6 +196,6 @@ The tests cover the seven states, guardrails, sample ratio mismatch, release agg
 - [API template](template.yaml)
 - [Submission notes](SUBMISSION.md)
 
-Built for **Toggle Wars, Track 03**, November 2026. MIT licence. See [LICENSE](LICENSE).
+Built with love for **Toggle Wars, Track 03**, November 2026. MIT licence. See [LICENSE](LICENSE).
 
 If Docket is useful, star the repository.
